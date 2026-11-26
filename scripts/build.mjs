@@ -1,4 +1,4 @@
-// Builds index.html (standalone page for Vercel or any static host) from src/app.html,
+// Builds public/index.html (standalone page for Vercel or any static host) from src/app.html,
 // the same page that is published as a claude.ai artifact.
 import { readFileSync, writeFileSync } from "node:fs";
 
@@ -13,5 +13,5 @@ const head = `<!doctype html>
 </head>
 <body>
 `;
-writeFileSync(new URL("../index.html", import.meta.url), head + app + "\n</body>\n</html>\n");
+writeFileSync(new URL("../public/index.html", import.meta.url), head + app + "\n</body>\n</html>\n");
 console.log("index.html built");

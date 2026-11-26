@@ -16,9 +16,10 @@ which invoices arrived but are still unpaid, and who has been paid.
 | Path | What it is |
 | --- | --- |
 | `src/app.html` | The app (single page, no build tools). Same file is published as a claude.ai artifact. |
-| `index.html` | Standalone page generated from `src/app.html` (`npm run build`). Served by Vercel. |
+| `public/index.html` | Standalone page generated from `src/app.html` (`npm run build`). Served by Vercel. |
 | `api/db.js` | Vercel serverless function: password-protected document store on Upstash Redis. |
-| `scripts/build.mjs` | Wraps `src/app.html` into `index.html`. |
+| `scripts/build.mjs` | Wraps `src/app.html` into `public/index.html`. |
+| `vercel.json` | Tells Vercel to serve the `public` folder. |
 
 The page picks its storage automatically: inside claude.ai it uses the artifact database;
 anywhere else it uses `/api/db`.
@@ -37,7 +38,7 @@ and change it in Vercel if someone leaves (then redeploy).
 
 ## Editing
 
-Edit `src/app.html`, run `npm run build`, commit both `src/app.html` and `index.html`.
+Edit `src/app.html`, run `npm run build`, commit both `src/app.html` and `public/index.html`.
 
 ## Data model
 
