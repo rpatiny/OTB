@@ -1,0 +1,13 @@
+{
+  "name": "otb-bills-on-time",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Bills on Time (OTB) - recurring supplier payments tracker",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

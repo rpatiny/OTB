@@ -1,0 +1,1102 @@
+<title>Bills on Time</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sticky header with tabs, one working column (max 1180px); ledger-like rows, status encoded as chips + left stripe */
+:root{
+  --bg:#f3f5f2; --surface:#ffffff; --surface-2:#eaeee9; --line:#d6ddd5; --fg:#18211d; --muted:#5d6a63;
+  --accent:#1d5b4b; --accent-fg:#ffffff; --accent-soft:#dcebe5;
+  --red:#b42318; --red-soft:#fde7e4; --amber:#9a5b00; --amber-soft:#fdf0d5; --green:#1f7a3f; --green-soft:#e1f3e6;
+  --blue:#2457a6; --blue-soft:#e3ecfa; --grey:#6b7280; --grey-soft:#eceef0;
+  --shadow:0 1px 2px rgba(20,40,30,.06),0 8px 24px rgba(20,40,30,.06);
+  --f-display:"Manrope",system-ui,sans-serif; --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111614; --surface:#18201d; --surface-2:#202a26; --line:#2e3a35; --fg:#e6ece8; --muted:#9aa8a1;
+  --accent:#5fc1a2; --accent-fg:#0b1512; --accent-soft:#1d3a31;
+  --red:#ff8a7a; --red-soft:#3a1d1a; --amber:#f2b955; --amber-soft:#3a2c12; --green:#6fd18f; --green-soft:#16301f;
+  --blue:#8db4f5; --blue-soft:#1a2740; --grey:#a3aab3; --grey-soft:#262b2f;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111614; --surface:#18201d; --surface-2:#202a26; --line:#2e3a35; --fg:#e6ece8; --muted:#9aa8a1;
+  --accent:#5fc1a2; --accent-fg:#0b1512; --accent-soft:#1d3a31;
+  --red:#ff8a7a; --red-soft:#3a1d1a; --amber:#f2b955; --amber-soft:#3a2c12; --green:#6fd18f; --green-soft:#16301f;
+  --blue:#8db4f5; --blue-soft:#1a2740; --grey:#a3aab3; --grey-soft:#262b2f;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25); color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--f-body)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.top-row{display:flex;align-items:center;gap:12px;padding-block:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand-mark{width:30px;height:30px;border-radius:8px;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font:800 15px var(--f-display)}
+.brand h1{font-size:19px}
+.brand small{display:block;color:var(--muted);font-size:12px;line-height:1.2}
+.tabs-scroll{overflow-x:auto;scrollbar-width:none}
+.tabs-scroll::-webkit-scrollbar{display:none}
+nav.tabs{display:flex;gap:4px;padding-bottom:0}
+nav.tabs a{padding:10px 14px;color:var(--muted);text-decoration:none;font-weight:500;border-bottom:2px solid transparent;white-space:nowrap}
+nav.tabs a:hover{color:var(--fg)}
+nav.tabs a[aria-current="page"]{color:var(--fg);border-bottom-color:var(--accent)}
+nav.tabs .count{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:10px;background:var(--red);color:#fff;font-size:11px;font-weight:600;text-align:center;line-height:18px}
+
+.langsw{display:flex;background:var(--surface-2);border-radius:8px;padding:2px;gap:2px}
+.langsw button{border:0;background:transparent;padding:5px 9px;border-radius:6px;cursor:pointer;font:600 12px var(--f-body);color:var(--muted);letter-spacing:.03em}
+.langsw button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:var(--shadow)}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.small{padding:5px 10px;font-size:13px}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.danger{color:var(--red);border-color:var(--red-soft)}
+.btn.pay{background:var(--green-soft);border-color:transparent;color:var(--green);font-weight:600}
+.btn:disabled{opacity:.5;cursor:default}
+
+main{padding-block:24px 64px;display:grid;gap:24px}
+.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.section-head h2{font-size:22px}
+.section-head p{margin:2px 0 0;color:var(--muted)}
+.eyebrow{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:4px;text-align:left;cursor:pointer}
+.tile:hover{border-color:var(--muted)}
+.tile .big{font:700 26px var(--f-display);font-variant-numeric:tabular-nums}
+.tile .sub{color:var(--muted);font-size:13px}
+.tile.red .big{color:var(--red)} .tile.amber .big{color:var(--amber)} .tile.green .big{color:var(--green)} .tile.blue .big{color:var(--blue)}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.panel-head h3{font-size:16px}
+.two-col{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:860px){.two-col{grid-template-columns:minmax(0,1fr)}}
+
+/* ledger rows */
+.rows{display:grid}
+.row{display:grid;grid-template-columns:76px minmax(0,1fr) auto auto;grid-template-areas:"date who amt acts" "date st amt acts";gap:6px 14px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);border-left:4px solid transparent}
+.rows .row:first-child{border-top:0}
+.row.overdue{border-left-color:var(--red)} .row.soon{border-left-color:var(--amber)} .row.paid{border-left-color:var(--green)} .row.skipped{border-left-color:var(--grey)} .row.open{border-left-color:var(--line)}
+.row .date b{display:block;font:600 15px var(--f-mono)}
+.row .date span{color:var(--muted);font-size:12px}
+.row .who{min-width:0}
+.row .who a,.linkish{color:var(--fg);font-weight:600;text-decoration:none;cursor:pointer;background:none;border:0;padding:0;text-align:left}
+.row .who a:hover,.linkish:hover{text-decoration:underline}
+.row .who .desc{color:var(--muted);font-size:13.5px;overflow-wrap:anywhere}
+.row .amt{text-align:right;font:500 15px var(--f-mono)}
+.row .amt small{display:block;color:var(--muted);font-size:11.5px;font-family:var(--f-body)}
+.row .st{display:flex;gap:6px;flex-wrap:wrap}
+.row .acts{display:flex;gap:6px;justify-content:flex-end}
+.row .date{grid-area:date} .row .who{grid-area:who} .row .amt{grid-area:amt} .row .st{grid-area:st} .row .acts{grid-area:acts}
+@media (max-width:600px){
+  .row{grid-template-columns:58px minmax(0,1fr) auto;grid-template-areas:"date who amt" "date st st" "date acts acts"}
+  .row .acts{justify-content:flex-start}
+}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.chip.overdue{background:var(--red-soft);color:var(--red)} .chip.soon{background:var(--amber-soft);color:var(--amber)} .chip.paid{background:var(--green-soft);color:var(--green)}
+.chip.skipped{background:var(--grey-soft);color:var(--grey)} .chip.open{background:var(--surface-2);color:var(--muted)} .chip.received{background:var(--blue-soft);color:var(--blue)}
+.chip.plain::before{display:none}
+
+.empty{padding:28px 16px;text-align:center;color:var(--muted)}
+.empty strong{display:block;color:var(--fg);font-family:var(--f-display);font-size:16px;margin-bottom:4px}
+
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.monthnav{display:flex;align-items:center;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px}
+.monthnav .label{min-width:150px;text-align:center;font:700 15px var(--f-display)}
+.seg{display:flex;background:var(--surface-2);border-radius:9px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:6px 11px;border-radius:7px;cursor:pointer;font-size:13.5px;color:var(--muted);font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:var(--shadow)}
+.field-inline{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);min-width:0}
+.summary-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.summary-strip div{padding:12px 16px;border-left:1px solid var(--line)}
+.summary-strip div:first-child{border-left:0}
+.summary-strip b{display:block;font:600 18px var(--f-mono)}
+.summary-strip span{font-size:12.5px;color:var(--muted)}
+@media (max-width:640px){.summary-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.summary-strip div:nth-child(3){border-left:0}.summary-strip div:nth-child(n+3){border-top:1px solid var(--line)}}
+.progress{height:6px;background:var(--surface-2);border-radius:3px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--green)}
+
+/* tables */
+.tscroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:10px 12px;border-top:1px solid var(--line);text-align:left;vertical-align:middle}
+thead th{border-top:0;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;background:var(--surface-2);white-space:nowrap}
+td.r,th.r{text-align:right}
+tr.inactive td{color:var(--muted)}
+
+/* year grid */
+.grid-table th.m{text-align:center;min-width:64px}
+.grid-table td.cell{padding:4px;text-align:center}
+.cellbtn{width:100%;min-width:58px;border:0;border-radius:6px;padding:6px 2px;font:500 11.5px var(--f-mono);cursor:pointer;line-height:1.25}
+.cellbtn.overdue{background:var(--red-soft);color:var(--red)} .cellbtn.soon{background:var(--amber-soft);color:var(--amber)} .cellbtn.paid{background:var(--green-soft);color:var(--green)}
+.cellbtn.skipped{background:var(--grey-soft);color:var(--grey);text-decoration:line-through} .cellbtn.open{background:var(--surface-2);color:var(--muted)}
+.cellbtn small{display:block;font-family:var(--f-body);font-weight:600;font-size:10px}
+.grid-table td.label{min-width:200px;position:sticky;left:0;background:var(--surface);z-index:1}
+.grid-table thead th:first-child{position:sticky;left:0;z-index:2}
+.grid-table tr.group td{background:var(--surface-2);font-weight:700;font-family:var(--f-display);font-size:13px;position:static}
+.grid-table td.cur,.grid-table th.cur{box-shadow:inset 0 0 0 2px var(--accent-soft)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+
+/* supplier cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:10px;align-content:start}
+.card .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.card h3{font-size:16px;overflow-wrap:anywhere}
+.card .meta{color:var(--muted);font-size:13px;display:grid;gap:2px;overflow-wrap:anywhere}
+.card .stats{display:flex;gap:16px;border-top:1px solid var(--line);padding-top:10px;font-size:13px;flex-wrap:wrap}
+.card .stats b{display:block;font:600 15px var(--f-mono)}
+.card .stats span{color:var(--muted)}
+.avatar{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;font:700 14px var(--f-display);background:var(--accent-soft);color:var(--accent);flex:none}
+
+/* banner, toast, modal */
+.banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--blue-soft);color:var(--fg);border-radius:12px;padding:12px 16px;font-size:14px}
+.banner.warn{background:var(--amber-soft)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;box-shadow:var(--shadow);z-index:60;font-weight:500;max-width:calc(100% - 32px)}
+.overlay{position:fixed;inset:0;background:rgba(10,20,15,.45);z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:calc(24px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.modal{background:var(--surface);border-radius:14px;width:min(620px,100%);box-shadow:0 20px 60px rgba(0,0,0,.3);border:1px solid var(--line)}
+.modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 20px 12px;border-bottom:1px solid var(--line)}
+.modal-head h3{font-size:18px}
+.modal-head p{margin:2px 0 0;color:var(--muted);font-size:13.5px}
+.modal-body{padding:16px 20px;display:grid;gap:14px}
+.modal-foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:12px 20px 18px;border-top:1px solid var(--line)}
+.modal-foot .left{margin-right:auto;display:flex;gap:8px;flex-wrap:wrap}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+@media (max-width:520px){.fgrid{grid-template-columns:minmax(0,1fr)}}
+.f{display:grid;gap:4px;min-width:0}
+.f.full{grid-column:1/-1}
+.f label{font-size:12.5px;font-weight:600;color:var(--muted)}
+.f input,.f select,.f textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.f textarea{min-height:70px;resize:vertical}
+.f .hint{font-size:12px;color:var(--muted)}
+.check{display:flex;gap:8px;align-items:center;font-size:14px}
+.infobox{background:var(--surface-2);border-radius:10px;padding:12px 14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.infobox>div>span:first-child{display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.infobox b{font-weight:600}
+.confirm{background:var(--red-soft);border-radius:10px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.history{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}
+.history .h{height:22px;border-radius:4px;background:var(--surface-2)}
+.history .h.paid{background:var(--green)} .history .h.overdue{background:var(--red)} .history .h.soon{background:var(--amber)} .history .h.skipped{background:var(--grey-soft)} .history .h.open{background:var(--line)}
+.history-labels{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;font-size:10px;color:var(--muted);text-align:center}
+.lock{background:var(--amber-soft);border-radius:10px;padding:12px 14px;display:grid;gap:4px;font-size:14px}
+.lock b{font-family:var(--f-display)}
+.reqs{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:13.5px}
+.reqs li{display:flex;gap:8px;align-items:center}
+.reqs li::before{content:"";flex:none;width:16px;height:16px;border-radius:50%;border:2px solid currentColor}
+.reqs li.ok{color:var(--green)} .reqs li.ok::before{background:currentColor;box-shadow:inset 0 0 0 2px var(--surface)}
+.reqs li.bad{color:var(--muted)}
+.paybox{border:1px dashed var(--line);border-radius:10px;padding:12px 14px;color:var(--muted)}
+.paybox input{width:20px;height:20px;flex:none}
+.paybox.ready{border-style:solid;border-color:var(--green);color:var(--fg);background:var(--green-soft)}
+footer{color:var(--muted);font-size:13px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between;border-top:1px solid var(--line);padding-top:16px}
+/* ---------- phone ---------- */
+.only-mob,.bottomnav,.fab,.row .amt .mdate{display:none}
+@media (max-width:640px){
+  .only-desk{display:none!important}
+  .only-mob{display:block}
+  .brand small,#btn-new-payment,#btn-new-supplier,.tabs-scroll{display:none}
+  .top-row{padding-block:10px}
+  main{padding-block:16px calc(150px + env(safe-area-inset-bottom,0px));gap:16px}
+  .section-head h2{font-size:20px}
+  .section-head > .toolbar,.section-head > .monthnav{width:100%}
+  .monthnav{flex:1;justify-content:space-between}
+  .monthnav .btn{min-width:44px;min-height:40px;font-size:18px;justify-content:center}
+  .monthnav .label{min-width:0;white-space:nowrap;font-size:14.5px}
+  .toolbar > select,.toolbar > input{flex:1 1 100%}
+  .seg{flex-wrap:nowrap;overflow-x:auto;flex:1 1 100%;min-width:0;max-width:100%;scrollbar-width:none}
+  .seg::-webkit-scrollbar{display:none}
+  main > *{min-width:0}
+  .seg button{white-space:nowrap;padding:8px 12px}
+
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .tile{padding:12px;gap:2px}
+  .tile .big{font-size:22px}
+  .tile .eyebrow{font-size:10.5px;letter-spacing:.05em}
+  .tile .sub{font-size:12px}
+
+  .row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"who amt" "st st" "acts acts";padding:12px 14px;gap:6px 10px}
+  .row .date,.row .extra{display:none}
+  .row .amt .mdate{display:block}
+  .row .who a{font-size:15.5px}
+  .row .acts{justify-content:stretch}
+  .row .acts .btn{flex:1;justify-content:center;min-height:40px}
+  .row .acts .btn.pay{flex:2}
+
+  .bottomnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--line);
+    padding:4px max(4px,env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px))}
+  .bottomnav a{position:relative;display:grid;justify-items:center;gap:2px;padding:6px 0;color:var(--muted);text-decoration:none;font-size:11px;font-weight:600}
+  .bottomnav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .bottomnav a[aria-current="page"]{color:var(--accent)}
+  .bottomnav a[aria-current="page"] svg{stroke-width:2.3}
+  .bn-badge{position:absolute;top:2px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font:600 10.5px/18px var(--f-body);font-style:normal;text-align:center}
+  .fab{display:grid;place-items:center;position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:41;width:56px;height:56px;border-radius:16px;border:0;
+    background:var(--accent);color:var(--accent-fg);font:500 30px/1 var(--f-display);box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}
+  .toast{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
+
+  .overlay{align-items:flex-end;padding:calc(40px + env(safe-area-inset-top,0px)) 0 0;overflow:hidden}
+  .modal{width:100%;border-radius:18px 18px 0 0;max-height:100%;display:flex;flex-direction:column;border-bottom:0}
+  .modal > form{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
+  .modal-head{padding:16px 16px 10px;position:relative}
+  .modal-head::before{content:"";position:absolute;top:6px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--line)}
+  .modal-body{overflow-y:auto;min-height:0;flex:1 1 auto;padding:14px 16px;-webkit-overflow-scrolling:touch}
+  .modal-foot{padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--surface)}
+  .modal-foot .left{width:100%;margin:0}
+  .modal-foot .btn{flex:1;justify-content:center;min-height:44px}
+  .f input,.f select,.f textarea,.field-inline{font-size:16px}
+  .f input,.f select{min-height:44px}
+  .sheet-actions{display:grid;gap:10px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+  .sheet-actions .btn{display:grid;justify-items:start;gap:2px;padding:14px 16px;text-align:left;white-space:normal}
+  .sheet-actions .btn span{font-size:13px;opacity:.8;font-weight:400}
+
+  .grade-panel,.contas-panel{background:transparent;border:0;overflow:visible}
+  .gm,.mcards{display:grid;gap:10px}
+  .gm-item{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px}
+  .gm-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+  .gm-head b{display:block}
+  .gm-head span{color:var(--muted);font-size:13px}
+  .gm-cells{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+  .gm-cell{min-width:0;width:auto;padding:6px 0;border-radius:6px;text-align:center;font:500 11px var(--f-mono)}
+  .gm-cell small{display:block;font:600 10px var(--f-body);text-transform:uppercase}
+  .gm-cell.none{background:transparent;border:1px dashed var(--line);color:var(--muted)}
+  .gm-cell.cur{outline:2px solid var(--accent);outline-offset:1px}
+  .mcard{display:grid;gap:6px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}
+  .mcard.inactive{opacity:.65}
+  .mc-top{display:flex;justify-content:space-between;gap:8px}
+  .mc-top span{font-weight:600}
+  .mc-sub{color:var(--muted);font-size:13.5px}
+  .mc-meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;color:var(--muted)}
+  .mc-foot{display:flex;gap:6px;align-items:center}
+  .mc-go{margin-left:auto;color:var(--accent);font-weight:600;font-size:13.5px}
+  .cards{grid-template-columns:minmax(0,1fr)}
+  footer{flex-direction:column;align-items:flex-start}
+}
+@media (max-width:360px){.tiles{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="top-row">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">✓</div>
+        <div><h1 data-i18n="Contas em Dia">Contas em Dia</h1><small data-i18n="Pagamentos periódicos a fornecedores">Pagamentos periódicos a fornecedores</small></div>
+      </div>
+      <div class="langsw" id="langsw" role="group" aria-label="Language / Мова"><button type="button" data-act="lang" data-v="en" lang="en">EN</button><button type="button" data-act="lang" data-v="uk" lang="uk">УКР</button><button type="button" data-act="lang" data-v="pt" lang="pt">PT</button></div>
+      <button class="btn" id="btn-new-supplier" data-act="new-supplier" type="button" data-i18n="+ Fornecedor">+ Fornecedor</button>
+      <button class="btn primary" id="btn-new-payment" data-act="new-payment" type="button" data-i18n="+ Nova conta">+ Nova conta</button>
+    </div>
+    <div class="tabs-scroll"><nav class="tabs" id="tabs" aria-label="Seções" data-i18n-aria="Seções">
+      <a href="#painel" data-view="painel"><span data-i18n="Painel">Painel</span> <span class="count" id="tab-overdue" hidden></span></a>
+      <a href="#mes" data-view="mes"><span data-i18n="Por mês">Por mês</span></a>
+      <a href="#grade" data-view="grade"><span data-i18n="Grade anual">Grade anual</span></a>
+      <a href="#contas" data-view="contas"><span data-i18n="Contas recorrentes">Contas recorrentes</span></a>
+      <a href="#fornecedores" data-view="fornecedores"><span data-i18n="Fornecedores">Fornecedores</span></a>
+    </nav></div>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <div class="empty"><strong data-i18n="Carregando seus pagamentos…">Loading…</strong></div>
+</main>
+
+<nav class="bottomnav" id="bottomnav" aria-label="Seções" data-i18n-aria="Seções"><a href="#painel" data-view="painel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span data-i18n="Painel">Painel</span><i class="bn-badge" id="bn-overdue" hidden></i></a><a href="#mes" data-view="mes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span data-i18n="Mês">Mês</span></a><a href="#grade" data-view="grade"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span data-i18n="Grade">Grade</span></a><a href="#contas" data-view="contas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg><span data-i18n="Contas">Contas</span></a><a href="#fornecedores" data-view="fornecedores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V7l9-4 9 4v14"/><path d="M9 21v-6h6v6M8 10h.01M12 10h.01M16 10h.01"/></svg><span data-i18n="Fornec.">Fornec.</span></a></nav>
+<button class="fab" id="fab" data-act="fab" type="button" aria-label="Adicionar" data-i18n-aria="Adicionar">+</button>
+<div id="modal-root"></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- language ---------- */
+const LANGS = ["pt","en","uk"];
+let LANG = (()=>{ try{ const v = localStorage.getItem("contas-lang"); if(LANGS.includes(v)) return v; }catch(_){}
+  const n = (navigator.language||"").toLowerCase(); return n.startsWith("uk") ? "uk" : "en"; })();
+const LI = () => LANGS.indexOf(LANG);
+const LT = [["janeiro","January","січень"],["fevereiro","February","лютий"],["março","March","березень"],["abril","April","квітень"],["maio","May","травень"],["junho","June","червень"],["julho","July","липень"],["agosto","August","серпень"],["setembro","September","вересень"],["outubro","October","жовтень"],["novembro","November","листопад"],["dezembro","December","грудень"],["jan","Jan","січ"],["fev","Feb","лют"],["mar","Mar","бер"],["abr","Apr","кві"],["mai","May","тра"],["jun","Jun","чер"],["jul","Jul","лип"],["ago","Aug","сер"],["set","Sep","вер"],["out","Oct","жов"],["nov","Nov","лис"],["dez","Dec","гру"],[" de "," "," "],["Mensal","Monthly","Щомісяця"],["Bimestral","Every 2 months","Раз на 2 місяці"],["Trimestral","Quarterly","Щокварталу"],["Semestral","Every 6 months","Раз на півроку"],["Anual","Yearly","Щороку"],["Pagamento único","One-off payment","Одноразовий платіж"],["domingo","Sunday","неділя"],["segunda","Monday","понеділок"],["terça","Tuesday","вівторок"],["quarta","Wednesday","середа"],["quinta","Thursday","четвер"],["sexta","Friday","пʼятниця"],["sábado","Saturday","субота"],["Sem fornecedor","No supplier","Без постачальника"],["Pago","Paid","Оплачено"],[" em "," "," "],["Dispensado","Skipped","Пропущено"],["Em atraso · ","Overdue · ","Прострочено · "],[" dia"," day"," день"],[" dias"," days"," дн."],["Vence hoje","Due today","Термін сьогодні"],["Vence amanhã","Due tomorrow","Термін завтра"],["Vence em ","Due in ","Термін через "],[" dias"," days"," дн."],["A vencer","Upcoming","Очікує оплати"],["\u003cspan class=\"chip received\">Invoice recebido\u003c/span>","\u003cspan class=\"chip received\">Invoice received\u003c/span>","\u003cspan class=\"chip received\">Інвойс отримано\u003c/span>"],["\u003cspan class=\"chip open plain\">Invoice: ","\u003cspan class=\"chip open plain\">Invoice: ","\u003cspan class=\"chip open plain\">Інвойс: "],["Sem conexão com o banco de dados. Abra a página no claude.ai.","No connection to the database. Open the page on claude.ai.","Немає зʼєднання з базою даних. Відкрийте сторінку на claude.ai."],["Você só tem permissão de leitura nesta página.","You only have read access to this page.","У вас лише доступ на перегляд цієї сторінки."],["O banco de dados está cheio. Apague registros antigos.","The database is full. Delete old records.","База даних заповнена. Видаліть старі записи."],["Não foi possível salvar. Tente de novo em instantes.","Could not save. Try again in a moment.","Не вдалося зберегти. Спробуйте ще раз за мить."],["\" type=\"button\">Pagar\u003c/button>","\" type=\"button\">Pay\u003c/button>","\" type=\"button\">Оплатити\u003c/button>"],["\" type=\"button\">Detalhes\u003c/button>","\" type=\"button\">Details\u003c/button>","\" type=\"button\">Деталі\u003c/button>"],["\u003csmall>valor estimado\u003c/small>","\u003csmall>estimated\u003c/small>","\u003csmall>орієнтовно\u003c/small>"],["dom","Sun","нд"],["seg","Mon","пн"],["ter","Tue","вт"],["qua","Wed","ср"],["qui","Thu","чт"],["sex","Fri","пт"],["sáb","Sat","сб"],[" · Invoice chega "," · invoice on "," · інвойс: "],["\u003csmall class=\"mdate\">vence ","\u003csmall class=\"mdate\">due ","\u003csmall class=\"mdate\">термін "],["dom","Sun","нд"],["seg","Mon","пн"],["ter","Tue","вт"],["qua","Wed","ср"],["qui","Thu","чт"],["sex","Fri","пт"],["sáb","Sat","сб"],["\u003cdiv class=\"banner warn\">\u003cspan>Apagar todos os fornecedores, contas e registros marcados como exemplo? Seus próprios dados não são tocados.\u003c/span>\u003cspan class=\"toolbar\">\u003cbutton class=\"btn small danger\" data-act=\"wipe-yes\" type=\"button\">Sim, apagar exemplos\u003c/button>\u003cbutton class=\"btn small\" data-act=\"wipe-no\" type=\"button\">Cancelar\u003c/button>\u003c/span>\u003c/div>","\u003cdiv class=\"banner warn\">\u003cspan>Delete all suppliers, bills and records marked as example? Your own data is not touched.\u003c/span>\u003cspan class=\"toolbar\">\u003cbutton class=\"btn small danger\" data-act=\"wipe-yes\" type=\"button\">Yes, delete examples\u003c/button>\u003cbutton class=\"btn small\" data-act=\"wipe-no\" type=\"button\">Cancel\u003c/button>\u003c/span>\u003c/div>","\u003cdiv class=\"banner warn\">\u003cspan>Видалити всіх постачальників, рахунки й записи, позначені як приклад? Ваші власні дані не зачіпаються.\u003c/span>\u003cspan class=\"toolbar\">\u003cbutton class=\"btn small danger\" data-act=\"wipe-yes\" type=\"button\">Так, видалити приклади\u003c/button>\u003cbutton class=\"btn small\" data-act=\"wipe-no\" type=\"button\">Скасувати\u003c/button>\u003c/span>\u003c/div>"],["\u003cdiv class=\"banner\">\u003cspan>\u003cb>Dados de exemplo.\u003c/b> Os itens marcados com “Exemplo” estão aqui só para você ver como funciona. Cadastre os seus e apague os exemplos quando quiser.\u003c/span>","\u003cdiv class=\"banner\">\u003cspan>\u003cb>Example data.\u003c/b> Items marked “Example” are here only to show how it works. Add your own and delete the examples whenever you like.\u003c/span>","\u003cdiv class=\"banner\">\u003cspan>\u003cb>Приклади даних.\u003c/b> Елементи з позначкою «Приклад» тут лише для демонстрації. Додайте власні й видаліть приклади, коли забажаєте.\u003c/span>"],["\u003cbutton class=\"btn small\" data-act=\"wipe\" type=\"button\">Apagar exemplos\u003c/button>","\u003cbutton class=\"btn small\" data-act=\"wipe\" type=\"button\">Delete examples\u003c/button>","\u003cbutton class=\"btn small\" data-act=\"wipe\" type=\"button\">Видалити приклади\u003c/button>"],["\u003cdiv class=\"section-head\">\u003cdiv>\u003cspan class=\"eyebrow\">Hoje, ","\u003cdiv class=\"section-head\">\u003cdiv>\u003cspan class=\"eyebrow\">Today, ","\u003cdiv class=\"section-head\">\u003cdiv>\u003cspan class=\"eyebrow\">Сьогодні, "],["\u003c/span>\u003ch2>Visão geral\u003c/h2>\u003c/div>\u003c/div>","\u003c/span>\u003ch2>Overview\u003c/h2>\u003c/div>\u003c/div>","\u003c/span>\u003ch2>Огляд\u003c/h2>\u003c/div>\u003c/div>"],["\u003cbutton class=\"tile red\" data-act=\"goto-overdue\" type=\"button\">\u003cspan class=\"eyebrow\">Em atraso\u003c/span>\u003cspan class=\"big\">","\u003cbutton class=\"tile red\" data-act=\"goto-overdue\" type=\"button\">\u003cspan class=\"eyebrow\">Overdue\u003c/span>\u003cspan class=\"big\">","\u003cbutton class=\"tile red\" data-act=\"goto-overdue\" type=\"button\">\u003cspan class=\"eyebrow\">Прострочено\u003c/span>\u003cspan class=\"big\">"],["\u003cbutton class=\"tile amber\" data-act=\"goto-month\" type=\"button\">\u003cspan class=\"eyebrow\">Vencem em 7 dias\u003c/span>\u003cspan class=\"big\">","\u003cbutton class=\"tile amber\" data-act=\"goto-month\" type=\"button\">\u003cspan class=\"eyebrow\">Due in 7 days\u003c/span>\u003cspan class=\"big\">","\u003cbutton class=\"tile amber\" data-act=\"goto-month\" type=\"button\">\u003cspan class=\"eyebrow\">Термін за 7 днів\u003c/span>\u003cspan class=\"big\">"],["\u003cbutton class=\"tile blue\" data-act=\"goto-month\" type=\"button\">\u003cspan class=\"eyebrow\">Invoices recebidos sem pagar\u003c/span>\u003cspan class=\"big\">","\u003cbutton class=\"tile blue\" data-act=\"goto-month\" type=\"button\">\u003cspan class=\"eyebrow\">Invoices received, unpaid\u003c/span>\u003cspan class=\"big\">","\u003cbutton class=\"tile blue\" data-act=\"goto-month\" type=\"button\">\u003cspan class=\"eyebrow\">Отримані неоплачені інвойси\u003c/span>\u003cspan class=\"big\">"],["\u003cbutton class=\"tile green\" data-act=\"goto-month\" type=\"button\">\u003cspan class=\"eyebrow\">Pago em ","\u003cbutton class=\"tile green\" data-act=\"goto-month\" type=\"button\">\u003cspan class=\"eyebrow\">Paid in ","\u003cbutton class=\"tile green\" data-act=\"goto-month\" type=\"button\">\u003cspan class=\"eyebrow\">Оплачено · "],[" de "," of "," з "],[" de "," of "," з "],["\u003csection class=\"panel\">\u003cdiv class=\"panel-head\">\u003ch3>Precisa de atenção\u003c/h3>\u003cspan class=\"eyebrow\">","\u003csection class=\"panel\">\u003cdiv class=\"panel-head\">\u003ch3>Needs attention\u003c/h3>\u003cspan class=\"eyebrow\">","\u003csection class=\"panel\">\u003cdiv class=\"panel-head\">\u003ch3>Потребує уваги\u003c/h3>\u003cspan class=\"eyebrow\">"],[" itens\u003c/span>\u003c/div>"," items\u003c/span>\u003c/div>"," поз.\u003c/span>\u003c/div>"],["\u003cdiv class=\"empty\">\u003cstrong>Tudo em dia\u003c/strong>Nenhuma conta atrasada ou vencendo nos próximos 7 dias.\u003c/div>","\u003cdiv class=\"empty\">\u003cstrong>All up to date\u003c/strong>No bills overdue or due in the next 7 days.\u003c/div>","\u003cdiv class=\"empty\">\u003cstrong>Усе сплачено вчасно\u003c/strong>Немає прострочених рахунків чи рахунків на найближчі 7 днів.\u003c/div>"],["\u003cdiv style=\"display:grid;gap:16px;min-width:0\">\u003csection class=\"panel\">\u003cdiv class=\"panel-head\">\u003ch3>Em aberto por fornecedor\u003c/h3>\u003c/div>","\u003cdiv style=\"display:grid;gap:16px;min-width:0\">\u003csection class=\"panel\">\u003cdiv class=\"panel-head\">\u003ch3>Open by supplier\u003c/h3>\u003c/div>","\u003cdiv style=\"display:grid;gap:16px;min-width:0\">\u003csection class=\"panel\">\u003cdiv class=\"panel-head\">\u003ch3>Неоплачене за постачальниками\u003c/h3>\u003c/div>"],["\u003cdiv class=\"tscroll\">\u003ctable>\u003cthead>\u003ctr>\u003cth>Fornecedor\u003c/th>\u003cth class=\"r\">Contas\u003c/th>\u003cth class=\"r\">Valor\u003c/th>\u003c/tr>\u003c/thead>\u003ctbody>","\u003cdiv class=\"tscroll\">\u003ctable>\u003cthead>\u003ctr>\u003cth>Supplier\u003c/th>\u003cth class=\"r\">Bills\u003c/th>\u003cth class=\"r\">Amount\u003c/th>\u003c/tr>\u003c/thead>\u003ctbody>","\u003cdiv class=\"tscroll\">\u003ctable>\u003cthead>\u003ctr>\u003cth>Постачальник\u003c/th>\u003cth class=\"r\">Рахунки\u003c/th>\u003cth class=\"r\">Сума\u003c/th>\u003c/tr>\u003c/thead>\u003ctbody>"],[" em atraso\u003c/span>"," overdue\u003c/span>"," прострочено\u003c/span>"],["\u003cdiv class=\"empty\">Nenhum fornecedor com valores em aberto.\u003c/div>","\u003cdiv class=\"empty\">No supplier has open amounts.\u003c/div>","\u003cdiv class=\"empty\">Немає постачальників із неоплаченими сумами.\u003c/div>"],["\u003csection class=\"panel\">\u003cdiv class=\"panel-head\">\u003ch3>Invoices da semana\u003c/h3>\u003c/div>\u003cdiv class=\"empty\">Defina em cada conta o dia da semana em que o invoice chega para vê-los aqui.\u003c/div>\u003c/section>","\u003csection class=\"panel\">\u003cdiv class=\"panel-head\">\u003ch3>Invoices this week\u003c/h3>\u003c/div>\u003cdiv class=\"empty\">Set the weekday each bill's invoice arrives to see them here.\u003c/div>\u003c/section>","\u003csection class=\"panel\">\u003cdiv class=\"panel-head\">\u003ch3>Інвойси тижня\u003c/h3>\u003c/div>\u003cdiv class=\"empty\">Вкажіть у кожному рахунку день тижня, коли надходить інвойс, щоб бачити їх тут.\u003c/div>\u003c/section>"],[" \u003cspan class=\"eyebrow\">hoje\u003c/span>"," \u003cspan class=\"eyebrow\">today\u003c/span>"," \u003cspan class=\"eyebrow\">сьогодні\u003c/span>"],["\u003cspan class=\"chip paid\">pago\u003c/span>","\u003cspan class=\"chip paid\">paid\u003c/span>","\u003cspan class=\"chip paid\">оплачено\u003c/span>"],["\u003cspan class=\"chip received\">recebido\u003c/span>","\u003cspan class=\"chip received\">received\u003c/span>","\u003cspan class=\"chip received\">отримано\u003c/span>"],["\u003cspan class=\"chip open\">aguardando\u003c/span>","\u003cspan class=\"chip open\">waiting\u003c/span>","\u003cspan class=\"chip open\">очікується\u003c/span>"],["\u003csection class=\"panel\">\u003cdiv class=\"panel-head\">\u003ch3>Invoices da semana\u003c/h3>\u003cspan class=\"eyebrow\">","\u003csection class=\"panel\">\u003cdiv class=\"panel-head\">\u003ch3>Invoices this week\u003c/h3>\u003cspan class=\"eyebrow\">","\u003csection class=\"panel\">\u003cdiv class=\"panel-head\">\u003ch3>Інвойси тижня\u003c/h3>\u003cspan class=\"eyebrow\">"],["\u003cstrong>Comece cadastrando suas contas\u003c/strong>","\u003cstrong>Start by adding your bills\u003c/strong>","\u003cstrong>Почніть із додавання рахунків\u003c/strong>"],["\u003cp style=\"max-width:52ch;margin:6px auto 16px\">1. Cadastre um fornecedor. 2. Crie uma conta recorrente para ele (valor, frequência e dia de vencimento). 3. Todo mês a conta aparece aqui e você marca como paga.\u003c/p>","\u003cp style=\"max-width:52ch;margin:6px auto 16px\">1. Add a supplier. 2. Create a recurring bill for it (amount, frequency and due day). 3. Every month the bill shows up here and you mark it as paid.\u003c/p>","\u003cp style=\"max-width:52ch;margin:6px auto 16px\">1. Додайте постачальника. 2. Створіть для нього регулярний рахунок (сума, періодичність і день оплати). 3. Щомісяця рахунок зʼявлятиметься тут, і ви позначатимете його як оплачений.\u003c/p>"],["\u003cdiv class=\"toolbar\" style=\"justify-content:center\">\u003cbutton class=\"btn\" data-act=\"new-supplier\" type=\"button\">+ Fornecedor\u003c/button>\u003cbutton class=\"btn primary\" data-act=\"new-payment\" type=\"button\">+ Nova conta\u003c/button>\u003c/div>","\u003cdiv class=\"toolbar\" style=\"justify-content:center\">\u003cbutton class=\"btn\" data-act=\"new-supplier\" type=\"button\">+ Supplier\u003c/button>\u003cbutton class=\"btn primary\" data-act=\"new-payment\" type=\"button\">+ New bill\u003c/button>\u003c/div>","\u003cdiv class=\"toolbar\" style=\"justify-content:center\">\u003cbutton class=\"btn\" data-act=\"new-supplier\" type=\"button\">+ Постачальник\u003c/button>\u003cbutton class=\"btn primary\" data-act=\"new-payment\" type=\"button\">+ Новий рахунок\u003c/button>\u003c/div>"],["\u003cdiv class=\"section-head\">\u003cdiv>\u003cspan class=\"eyebrow\">Pagamentos do mês\u003c/span>\u003ch2>","\u003cdiv class=\"section-head\">\u003cdiv>\u003cspan class=\"eyebrow\">This month's payments\u003c/span>\u003ch2>","\u003cdiv class=\"section-head\">\u003cdiv>\u003cspan class=\"eyebrow\">Платежі місяця\u003c/span>\u003ch2>"],["\u003cdiv class=\"toolbar\">\u003cdiv class=\"monthnav\">\u003cbutton class=\"btn ghost small\" data-act=\"mprev\" type=\"button\" aria-label=\"Mês anterior\">‹\u003c/button>\u003cspan class=\"label\">","\u003cdiv class=\"toolbar\">\u003cdiv class=\"monthnav\">\u003cbutton class=\"btn ghost small\" data-act=\"mprev\" type=\"button\" aria-label=\"Previous month\">‹\u003c/button>\u003cspan class=\"label\">","\u003cdiv class=\"toolbar\">\u003cdiv class=\"monthnav\">\u003cbutton class=\"btn ghost small\" data-act=\"mprev\" type=\"button\" aria-label=\"Попередній місяць\">‹\u003c/button>\u003cspan class=\"label\">"],["\u003c/span>\u003cbutton class=\"btn ghost small\" data-act=\"mnext\" type=\"button\" aria-label=\"Próximo mês\">›\u003c/button>\u003c/div>","\u003c/span>\u003cbutton class=\"btn ghost small\" data-act=\"mnext\" type=\"button\" aria-label=\"Next month\">›\u003c/button>\u003c/div>","\u003c/span>\u003cbutton class=\"btn ghost small\" data-act=\"mnext\" type=\"button\" aria-label=\"Наступний місяць\">›\u003c/button>\u003c/div>"],["\u003cbutton class=\"btn small\" data-act=\"mtoday\" type=\"button\">Mês atual\u003c/button>","\u003cbutton class=\"btn small\" data-act=\"mtoday\" type=\"button\">This month\u003c/button>","\u003cbutton class=\"btn small\" data-act=\"mtoday\" type=\"button\">Поточний місяць\u003c/button>"],["\u003cbutton class=\"btn small\" data-act=\"csv\" type=\"button\">Exportar CSV\u003c/button>\u003c/div>\u003c/div>","\u003cbutton class=\"btn small\" data-act=\"csv\" type=\"button\">Export CSV\u003c/button>\u003c/div>\u003c/div>","\u003cbutton class=\"btn small\" data-act=\"csv\" type=\"button\">Експорт CSV\u003c/button>\u003c/div>\u003c/div>"],["\u003cdiv class=\"summary-strip\">\u003cdiv>\u003cspan>Previsto\u003c/span>\u003cb>","\u003cdiv class=\"summary-strip\">\u003cdiv>\u003cspan>Expected\u003c/span>\u003cb>","\u003cdiv class=\"summary-strip\">\u003cdiv>\u003cspan>Очікувано\u003c/span>\u003cb>"],["\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Pago\u003c/span>\u003cb style=\"color:var(--green)\">","\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Paid\u003c/span>\u003cb style=\"color:var(--green)\">","\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Оплачено\u003c/span>\u003cb style=\"color:var(--green)\">"],["\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Falta pagar\u003c/span>\u003cb>","\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Left to pay\u003c/span>\u003cb>","\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Залишилось сплатити\u003c/span>\u003cb>"],["\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Em atraso\u003c/span>\u003cb style=\"color:var(--red)\">","\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Overdue\u003c/span>\u003cb style=\"color:var(--red)\">","\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Прострочено\u003c/span>\u003cb style=\"color:var(--red)\">"],["\u003cdiv class=\"toolbar\">\u003cdiv class=\"seg\" role=\"group\" aria-label=\"Filtrar por situação\">","\u003cdiv class=\"toolbar\">\u003cdiv class=\"seg\" role=\"group\" aria-label=\"Filter by status\">","\u003cdiv class=\"toolbar\">\u003cdiv class=\"seg\" role=\"group\" aria-label=\"Фільтр за статусом\">"],["Todos","All","Усі"],["Não pagos","Unpaid","Неоплачені"],["Em atraso","Overdue","Прострочено"],["Invoice recebido","Invoice received","Інвойс отримано"],["Pagos","Paid","Оплачені"],["\u003cselect class=\"field-inline\" id=\"f-supplier\" aria-label=\"Fornecedor\">\u003coption value=\"\">Todos os fornecedores\u003c/option>","\u003cselect class=\"field-inline\" id=\"f-supplier\" aria-label=\"Supplier\">\u003coption value=\"\">All suppliers\u003c/option>","\u003cselect class=\"field-inline\" id=\"f-supplier\" aria-label=\"Постачальник\">\u003coption value=\"\">Усі постачальники\u003c/option>"],["\u003cinput class=\"field-inline\" id=\"f-q\" type=\"search\" placeholder=\"Buscar descrição, nº invoice…\" value=\"","\u003cinput class=\"field-inline\" id=\"f-q\" type=\"search\" placeholder=\"Search description, invoice no.…\" value=\"","\u003cinput class=\"field-inline\" id=\"f-q\" type=\"search\" placeholder=\"Пошук: опис, № інвойсу…\" value=\""],["\u003cdiv class=\"empty\">\u003cstrong>Nada por aqui\u003c/strong>","\u003cdiv class=\"empty\">\u003cstrong>Nothing here\u003c/strong>","\u003cdiv class=\"empty\">\u003cstrong>Тут нічого немає\u003c/strong>"],["Nenhuma conta corresponde aos filtros.","No bills match the filters.","Жоден рахунок не відповідає фільтрам."],["Nenhuma conta prevista para este mês.","No bills expected this month.","На цей місяць рахунків не заплановано."],["Sem fornecedor","No supplier","Без постачальника"],["(sem descrição)","(no description)","(без опису)"],[" · dia "," · day "," · день "],["pago","paid","оплачено"],["atraso","late","простр."],["vence","due","термін"],["aberto","open","відкр."],["dispens.","skip.","пропуск."],["\u003ctr>\u003ctd class=\"label\">\u003cb>Previsto\u003c/b>\u003c/td>","\u003ctr>\u003ctd class=\"label\">\u003cb>Expected\u003c/b>\u003c/td>","\u003ctr>\u003ctd class=\"label\">\u003cb>Очікувано\u003c/b>\u003c/td>"],["\u003ctr>\u003ctd class=\"label\">\u003cb>Pago\u003c/b>\u003c/td>","\u003ctr>\u003ctd class=\"label\">\u003cb>Paid\u003c/b>\u003c/td>","\u003ctr>\u003ctd class=\"label\">\u003cb>Оплачено\u003c/b>\u003c/td>"],["\u003cdiv class=\"section-head\">\u003cdiv>\u003cspan class=\"eyebrow\">Cada linha é uma conta, cada coluna um mês\u003c/span>\u003ch2>Grade anual\u003c/h2>\u003c/div>","\u003cdiv class=\"section-head\">\u003cdiv>\u003cspan class=\"eyebrow\">Each row is a bill, each column a month\u003c/span>\u003ch2>Year grid\u003c/h2>\u003c/div>","\u003cdiv class=\"section-head\">\u003cdiv>\u003cspan class=\"eyebrow\">Кожен рядок — рахунок, кожен стовпець — місяць\u003c/span>\u003ch2>Річна таблиця\u003c/h2>\u003c/div>"],["\u003cdiv class=\"monthnav\">\u003cbutton class=\"btn ghost small\" data-act=\"yprev\" type=\"button\" aria-label=\"Ano anterior\">‹\u003c/button>\u003cspan class=\"label\">","\u003cdiv class=\"monthnav\">\u003cbutton class=\"btn ghost small\" data-act=\"yprev\" type=\"button\" aria-label=\"Previous year\">‹\u003c/button>\u003cspan class=\"label\">","\u003cdiv class=\"monthnav\">\u003cbutton class=\"btn ghost small\" data-act=\"yprev\" type=\"button\" aria-label=\"Попередній рік\">‹\u003c/button>\u003cspan class=\"label\">"],["\u003c/span>\u003cbutton class=\"btn ghost small\" data-act=\"ynext\" type=\"button\" aria-label=\"Próximo ano\">›\u003c/button>\u003c/div>\u003c/div>","\u003c/span>\u003cbutton class=\"btn ghost small\" data-act=\"ynext\" type=\"button\" aria-label=\"Next year\">›\u003c/button>\u003c/div>\u003c/div>","\u003c/span>\u003cbutton class=\"btn ghost small\" data-act=\"ynext\" type=\"button\" aria-label=\"Наступний рік\">›\u003c/button>\u003c/div>\u003c/div>"],["\u003cdiv class=\"legend\">\u003cspan class=\"chip paid\">Pago\u003c/span>\u003cspan class=\"chip overdue\">Em atraso\u003c/span>\u003cspan class=\"chip soon\">Vence em até 7 dias\u003c/span>\u003cspan class=\"chip open\">A vencer\u003c/span>\u003cspan class=\"chip skipped\">Dispensado\u003c/span>\u003cspan>● invoice recebido\u003c/span>\u003c/div>","\u003cdiv class=\"legend\">\u003cspan class=\"chip paid\">Paid\u003c/span>\u003cspan class=\"chip overdue\">Overdue\u003c/span>\u003cspan class=\"chip soon\">Due within 7 days\u003c/span>\u003cspan class=\"chip open\">Upcoming\u003c/span>\u003cspan class=\"chip skipped\">Skipped\u003c/span>\u003cspan>● invoice received\u003c/span>\u003c/div>","\u003cdiv class=\"legend\">\u003cspan class=\"chip paid\">Оплачено\u003c/span>\u003cspan class=\"chip overdue\">Прострочено\u003c/span>\u003cspan class=\"chip soon\">Термін протягом 7 днів\u003c/span>\u003cspan class=\"chip open\">Очікує оплати\u003c/span>\u003cspan class=\"chip skipped\">Пропущено\u003c/span>\u003cspan>● інвойс отримано\u003c/span>\u003c/div>"],["\u003cdiv class=\"tscroll only-desk\">\u003ctable class=\"grid-table\">\u003cthead>\u003ctr>\u003cth>Conta\u003c/th>","\u003cdiv class=\"tscroll only-desk\">\u003ctable class=\"grid-table\">\u003cthead>\u003ctr>\u003cth>Bill\u003c/th>","\u003cdiv class=\"tscroll only-desk\">\u003ctable class=\"grid-table\">\u003cthead>\u003ctr>\u003cth>Рахунок\u003c/th>"],["\u003cdiv class=\"empty\">\u003cstrong>Nenhuma conta em ","\u003cdiv class=\"empty\">\u003cstrong>No bills in ","\u003cdiv class=\"empty\">\u003cstrong>Немає рахунків у "],["\u003c/strong>Cadastre contas recorrentes para preencher a grade.\u003c/div>","\u003c/strong>Add recurring bills to fill the grid.\u003c/div>","\u003c/strong>Додайте регулярні рахунки, щоб заповнити таблицю.\u003c/div>"],["Sem fornecedor","No supplier","Без постачальника"],["Editar","Edit","Редагувати"],["Ver","View","Переглянути"],["\u003cdiv class=\"section-head\">\u003cdiv>\u003cspan class=\"eyebrow\">O que se repete e quando\u003c/span>\u003ch2>Contas recorrentes\u003c/h2>\u003cp>Média mensal das contas ativas: \u003cb class=\"num\">","\u003cdiv class=\"section-head\">\u003cdiv>\u003cspan class=\"eyebrow\">What repeats and when\u003c/span>\u003ch2>Recurring bills\u003c/h2>\u003cp>Monthly average of active bills: \u003cb class=\"num\">","\u003cdiv class=\"section-head\">\u003cdiv>\u003cspan class=\"eyebrow\">Що повторюється і коли\u003c/span>\u003ch2>Регулярні рахунки\u003c/h2>\u003cp>Середньомісячна сума активних рахунків: \u003cb class=\"num\">"],["\u003cdiv class=\"toolbar\">\u003cselect class=\"field-inline\" id=\"f-sup2\" aria-label=\"Fornecedor\">\u003coption value=\"\">Todos os fornecedores\u003c/option>","\u003cdiv class=\"toolbar\">\u003cselect class=\"field-inline\" id=\"f-sup2\" aria-label=\"Supplier\">\u003coption value=\"\">All suppliers\u003c/option>","\u003cdiv class=\"toolbar\">\u003cselect class=\"field-inline\" id=\"f-sup2\" aria-label=\"Постачальник\">\u003coption value=\"\">Усі постачальники\u003c/option>"],["\u003cbutton class=\"btn primary\" data-act=\"new-payment\" type=\"button\">+ Nova conta\u003c/button>","\u003cbutton class=\"btn primary\" data-act=\"new-payment\" type=\"button\">+ New bill\u003c/button>","\u003cbutton class=\"btn primary\" data-act=\"new-payment\" type=\"button\">+ Новий рахунок\u003c/button>"],["\u003cdiv class=\"tscroll only-desk\">\u003ctable>\u003cthead>\u003ctr>\u003cth>Fornecedor\u003c/th>\u003cth>Descrição\u003c/th>\u003cth class=\"r\">Valor\u003c/th>\u003cth>Frequência\u003c/th>\u003cth>Vence dia\u003c/th>\u003cth>Invoice chega\u003c/th>\u003cth>Período\u003c/th>\u003cth>Forma\u003c/th>\u003cth>Situação\u003c/th>\u003cth>\u003c/th>\u003c/tr>\u003c/thead>\u003ctbody>","\u003cdiv class=\"tscroll only-desk\">\u003ctable>\u003cthead>\u003ctr>\u003cth>Supplier\u003c/th>\u003cth>Description\u003c/th>\u003cth class=\"r\">Amount\u003c/th>\u003cth>Frequency\u003c/th>\u003cth>Due day\u003c/th>\u003cth>Invoice arrives\u003c/th>\u003cth>Period\u003c/th>\u003cth>Method\u003c/th>\u003cth>Status\u003c/th>\u003cth>\u003c/th>\u003c/tr>\u003c/thead>\u003ctbody>","\u003cdiv class=\"tscroll only-desk\">\u003ctable>\u003cthead>\u003ctr>\u003cth>Постачальник\u003c/th>\u003cth>Опис\u003c/th>\u003cth class=\"r\">Сума\u003c/th>\u003cth>Періодичність\u003c/th>\u003cth>День оплати\u003c/th>\u003cth>Інвойс надходить\u003c/th>\u003cth>Період\u003c/th>\u003cth>Спосіб\u003c/th>\u003cth>Статус\u003c/th>\u003cth>\u003c/th>\u003c/tr>\u003c/thead>\u003ctbody>"],[" \u003cspan class=\"chip plain open\">Exemplo\u003c/span>"," \u003cspan class=\"chip plain open\">Example\u003c/span>"," \u003cspan class=\"chip plain open\">Приклад\u003c/span>"],["\u003cdiv style=\"font-size:11px;color:var(--muted)\">variável\u003c/div>","\u003cdiv style=\"font-size:11px;color:var(--muted)\">variable\u003c/div>","\u003cdiv style=\"font-size:11px;color:var(--muted)\">змінна\u003c/div>"],["sem fim","no end","без кінця"],["\u003cspan class=\"chip skipped\">Encerrada\u003c/span>","\u003cspan class=\"chip skipped\">Ended\u003c/span>","\u003cspan class=\"chip skipped\">Завершено\u003c/span>"],["\u003cspan class=\"chip paid\">Ativa\u003c/span>","\u003cspan class=\"chip paid\">Active\u003c/span>","\u003cspan class=\"chip paid\">Активний\u003c/span>"],["Editar","Edit","Редагувати"],["Ver","View","Переглянути"],[" · valor variável"," · variable amount"," · змінна сума"],["\u003c/span>\u003cspan>vence dia ","\u003c/span>\u003cspan>due day ","\u003c/span>\u003cspan>день оплати "],["\u003cspan>invoice ","\u003cspan>invoice ","\u003cspan>інвойс "],["\u003cspan class=\"chip skipped\">Encerrada\u003c/span>","\u003cspan class=\"chip skipped\">Ended\u003c/span>","\u003cspan class=\"chip skipped\">Завершено\u003c/span>"],["\u003cspan class=\"chip paid\">Ativa\u003c/span>","\u003cspan class=\"chip paid\">Active\u003c/span>","\u003cspan class=\"chip paid\">Активний\u003c/span>"],["\u003cspan class=\"chip plain open\">Exemplo\u003c/span>","\u003cspan class=\"chip plain open\">Example\u003c/span>","\u003cspan class=\"chip plain open\">Приклад\u003c/span>"],["Editar ›","Edit ›","Редагувати ›"],["Ver ›","View ›","Переглянути ›"],["\u003cdiv class=\"empty\">\u003cstrong>Nenhuma conta cadastrada\u003c/strong>Use “+ Nova conta” para registrar um pagamento que se repete.\u003c/div>","\u003cdiv class=\"empty\">\u003cstrong>No bills yet\u003c/strong>Use “+ New bill” to record a payment that repeats.\u003c/div>","\u003cdiv class=\"empty\">\u003cstrong>Ще немає рахунків\u003c/strong>Натисніть «+ Новий рахунок», щоб додати платіж, що повторюється.\u003c/div>"],["\u003cdiv class=\"section-head\">\u003cdiv>\u003cspan class=\"eyebrow\">Quem você paga\u003c/span>\u003ch2>Fornecedores\u003c/h2>\u003cp>","\u003cdiv class=\"section-head\">\u003cdiv>\u003cspan class=\"eyebrow\">Who you pay\u003c/span>\u003ch2>Suppliers\u003c/h2>\u003cp>","\u003cdiv class=\"section-head\">\u003cdiv>\u003cspan class=\"eyebrow\">Кому ви платите\u003c/span>\u003ch2>Постачальники\u003c/h2>\u003cp>"],[" cadastrados\u003c/p>\u003c/div>"," added\u003c/p>\u003c/div>"," додано\u003c/p>\u003c/div>"],["\u003cbutton class=\"btn primary\" data-act=\"new-supplier\" type=\"button\">+ Fornecedor\u003c/button>","\u003cbutton class=\"btn primary\" data-act=\"new-supplier\" type=\"button\">+ Supplier\u003c/button>","\u003cbutton class=\"btn primary\" data-act=\"new-supplier\" type=\"button\">+ Постачальник\u003c/button>"],["Sem categoria","No category","Без категорії"],[" · Exemplo"," · Example"," · Приклад"],[" em atraso\u003c/span>"," overdue\u003c/span>"," прострочено\u003c/span>"],["\u003cspan class=\"chip paid\">Em dia\u003c/span>","\u003cspan class=\"chip paid\">Up to date\u003c/span>","\u003cspan class=\"chip paid\">Без боргів\u003c/span>"],["\u003cspan>Doc.: ","\u003cspan>Tax ID.: ","\u003cspan>Под. №.: "],["\u003c/b>\u003cspan>contas ativas\u003c/span>\u003c/div>\u003cdiv>\u003cb>","\u003c/b>\u003cspan>active bills\u003c/span>\u003c/div>\u003cdiv>\u003cb>","\u003c/b>\u003cspan>активні рахунки\u003c/span>\u003c/div>\u003cdiv>\u003cb>"],["\u003c/b>\u003cspan>média/mês\u003c/span>\u003c/div>","\u003c/b>\u003cspan>avg/month\u003c/span>\u003c/div>","\u003c/b>\u003cspan>сер./міс.\u003c/span>\u003c/div>"],["\u003c/b>\u003cspan>atrasado\u003c/span>\u003c/div>","\u003c/b>\u003cspan>overdue\u003c/span>\u003c/div>","\u003c/b>\u003cspan>прострочено\u003c/span>\u003c/div>"],["\u003csection class=\"panel\">\u003cdiv class=\"empty\">\u003cstrong>Nenhum fornecedor ainda\u003c/strong>Cadastre quem envia cobranças para você.\u003c/div>\u003c/section>","\u003csection class=\"panel\">\u003cdiv class=\"empty\">\u003cstrong>No suppliers yet\u003c/strong>Add the companies that send you bills.\u003c/div>\u003c/section>","\u003csection class=\"panel\">\u003cdiv class=\"empty\">\u003cstrong>Ще немає постачальників\u003c/strong>Додайте компанії, які надсилають вам рахунки.\u003c/div>\u003c/section>"],["\u003cfooter>\u003cspan>Dados salvos e compartilhados com quem tem acesso a esta página.","\u003cfooter>\u003cspan>Data is saved and shared with everyone who has access to this page.","\u003cfooter>\u003cspan>Дані зберігаються й доступні всім, хто має доступ до цієї сторінки."],[" Você está no modo somente leitura."," You are in read-only mode."," Ви в режимі лише перегляду."],[" \u003cb>Sem conexão com o banco de dados no momento.\u003c/b>"," \u003cb>No connection to the database right now.\u003c/b>"," \u003cb>Зараз немає зʼєднання з базою даних.\u003c/b>"],["\u003clabel class=\"toolbar\" for=\"f-cur\">Moeda \u003cselect class=\"field-inline\" id=\"f-cur\"","\u003clabel class=\"toolbar\" for=\"f-cur\">Currency \u003cselect class=\"field-inline\" id=\"f-cur\"","\u003clabel class=\"toolbar\" for=\"f-cur\">Валюта \u003cselect class=\"field-inline\" id=\"f-cur\""],["Banco de dados indisponível","Database unavailable","База даних недоступна"],["Carregando seus pagamentos…","Loading your payments…","Завантаження ваших платежів…"],["Abra esta página no claude.ai, conectado à sua conta, para ver e salvar os pagamentos.","Open this page on claude.ai, signed in to your account, to see and save payments.","Відкрийте цю сторінку на claude.ai, увійшовши у свій акаунт, щоб бачити й зберігати платежі."],["Conectando ao banco de dados.","Connecting to the database.","Підключення до бази даних."],["\u003csection class=\"panel\">\u003cdiv class=\"empty\">\u003cstrong>Carregando seus pagamentos…\u003c/strong>Buscando fornecedores e contas.\u003c/div>\u003c/section>","\u003csection class=\"panel\">\u003cdiv class=\"empty\">\u003cstrong>Loading your payments…\u003c/strong>Fetching suppliers and bills.\u003c/div>\u003c/section>","\u003csection class=\"panel\">\u003cdiv class=\"empty\">\u003cstrong>Завантаження ваших платежів…\u003c/strong>Завантаження постачальників і рахунків.\u003c/div>\u003c/section>"],["\u003cdiv class=\"banner warn\">Não foi possível falar com o banco de dados. Os dados exibidos podem estar desatualizados.\u003c/div>","\u003cdiv class=\"banner warn\">Could not reach the database. The data shown may be out of date.\u003c/div>","\u003cdiv class=\"banner warn\">Не вдалося звʼязатися з базою даних. Показані дані можуть бути застарілими.\u003c/div>"],["Novo fornecedor","New supplier","Новий постачальник"],["Editar fornecedor","Edit supplier","Редагувати постачальника"],["\u003c/h3>\u003cp>Quem envia a cobrança.\u003c/p>\u003c/div>\u003cbutton class=\"btn ghost\" data-act=\"close\" type=\"button\" aria-label=\"Fechar\">✕\u003c/button>\u003c/div>","\u003c/h3>\u003cp>Who sends the bill.\u003c/p>\u003c/div>\u003cbutton class=\"btn ghost\" data-act=\"close\" type=\"button\" aria-label=\"Close\">✕\u003c/button>\u003c/div>","\u003c/h3>\u003cp>Хто надсилає рахунок.\u003c/p>\u003c/div>\u003cbutton class=\"btn ghost\" data-act=\"close\" type=\"button\" aria-label=\"Закрити\">✕\u003c/button>\u003c/div>"],["\u003cdiv class=\"f full\">\u003clabel for=\"s-name\">Nome *\u003c/label>\u003cinput id=\"s-name\" required maxlength=\"120\" value=\"","\u003cdiv class=\"f full\">\u003clabel for=\"s-name\">Name *\u003c/label>\u003cinput id=\"s-name\" required maxlength=\"120\" value=\"","\u003cdiv class=\"f full\">\u003clabel for=\"s-name\">Назва *\u003c/label>\u003cinput id=\"s-name\" required maxlength=\"120\" value=\""],["\" placeholder=\"Ex.: Imobiliária Central\">\u003c/div>","\" placeholder=\"e.g. Central Properties Ltd\">\u003c/div>","\" placeholder=\"Напр.: ТОВ «Центральна нерухомість»\">\u003c/div>"],["\u003cdiv class=\"f\">\u003clabel for=\"s-cat\">Categoria\u003c/label>\u003cinput id=\"s-cat\" list=\"cat-list\" maxlength=\"60\" value=\"","\u003cdiv class=\"f\">\u003clabel for=\"s-cat\">Category\u003c/label>\u003cinput id=\"s-cat\" list=\"cat-list\" maxlength=\"60\" value=\"","\u003cdiv class=\"f\">\u003clabel for=\"s-cat\">Категорія\u003c/label>\u003cinput id=\"s-cat\" list=\"cat-list\" maxlength=\"60\" value=\""],["\" placeholder=\"Aluguel, Energia, Software…\">\u003cdatalist id=\"cat-list\">","\" placeholder=\"Rent, Utilities, Software…\">\u003cdatalist id=\"cat-list\">","\" placeholder=\"Оренда, Комунальні, ПЗ…\">\u003cdatalist id=\"cat-list\">"],["\u003cdiv class=\"f\">\u003clabel for=\"s-tax\">CNPJ / CPF / NIF\u003c/label>\u003cinput id=\"s-tax\" maxlength=\"40\" value=\"","\u003cdiv class=\"f\">\u003clabel for=\"s-tax\">Tax ID (CNPJ / NIF / VAT)\u003c/label>\u003cinput id=\"s-tax\" maxlength=\"40\" value=\"","\u003cdiv class=\"f\">\u003clabel for=\"s-tax\">Податковий номер (ЄДРПОУ / ІПН / VAT)\u003c/label>\u003cinput id=\"s-tax\" maxlength=\"40\" value=\""],["\u003cdiv class=\"f full\">\u003clabel for=\"s-contact\">Contato\u003c/label>\u003cinput id=\"s-contact\" maxlength=\"160\" value=\"","\u003cdiv class=\"f full\">\u003clabel for=\"s-contact\">Contact\u003c/label>\u003cinput id=\"s-contact\" maxlength=\"160\" value=\"","\u003cdiv class=\"f full\">\u003clabel for=\"s-contact\">Контакт\u003c/label>\u003cinput id=\"s-contact\" maxlength=\"160\" value=\""],["\" placeholder=\"Nome, e-mail ou telefone\">\u003c/div>","\" placeholder=\"Name, email or phone\">\u003c/div>","\" placeholder=\"Імʼя, e-mail або телефон\">\u003c/div>"],["\u003cdiv class=\"f full\">\u003clabel for=\"s-bank\">Dados para pagamento\u003c/label>\u003cinput id=\"s-bank\" maxlength=\"200\" value=\"","\u003cdiv class=\"f full\">\u003clabel for=\"s-bank\">Payment details\u003c/label>\u003cinput id=\"s-bank\" maxlength=\"200\" value=\"","\u003cdiv class=\"f full\">\u003clabel for=\"s-bank\">Платіжні реквізити\u003c/label>\u003cinput id=\"s-bank\" maxlength=\"200\" value=\""],["\" placeholder=\"Chave PIX, banco/agência/conta, IBAN…\">\u003c/div>","\" placeholder=\"IBAN, bank account, PIX key…\">\u003c/div>","\" placeholder=\"IBAN, банківський рахунок, ключ PIX…\">\u003c/div>"],["\u003cdiv class=\"f full\">\u003clabel for=\"s-notes\">Observações\u003c/label>\u003ctextarea id=\"s-notes\" maxlength=\"1000\">","\u003cdiv class=\"f full\">\u003clabel for=\"s-notes\">Notes\u003c/label>\u003ctextarea id=\"s-notes\" maxlength=\"1000\">","\u003cdiv class=\"f full\">\u003clabel for=\"s-notes\">Примітки\u003c/label>\u003ctextarea id=\"s-notes\" maxlength=\"1000\">"],["\" type=\"button\">Excluir\u003c/button>\u003c/span>","\" type=\"button\">Delete\u003c/button>\u003c/span>","\" type=\"button\">Видалити\u003c/button>\u003c/span>"],["\u003cbutton class=\"btn\" data-act=\"close\" type=\"button\">Cancelar\u003c/button>","\u003cbutton class=\"btn\" data-act=\"close\" type=\"button\">Cancel\u003c/button>","\u003cbutton class=\"btn\" data-act=\"close\" type=\"button\">Скасувати\u003c/button>"],["\u003cbutton class=\"btn primary\" type=\"submit\">Salvar fornecedor\u003c/button>","\u003cbutton class=\"btn primary\" type=\"submit\">Save supplier\u003c/button>","\u003cbutton class=\"btn primary\" type=\"submit\">Зберегти постачальника\u003c/button>"],["Fornecedor cadastrado","Supplier added","Постачальника додано"],["Fornecedor atualizado","Supplier updated","Постачальника оновлено"],["Nova conta recorrente","New recurring bill","Новий регулярний рахунок"],["Conta recorrente","Recurring bill","Регулярний рахунок"],["\u003c/h3>\u003cp>Defina uma vez; ela aparece automaticamente em cada mês.\u003c/p>\u003c/div>\u003cbutton class=\"btn ghost\" data-act=\"close\" type=\"button\" aria-label=\"Fechar\">✕\u003c/button>\u003c/div>","\u003c/h3>\u003cp>Set it up once; it appears automatically every month.\u003c/p>\u003c/div>\u003cbutton class=\"btn ghost\" data-act=\"close\" type=\"button\" aria-label=\"Close\">✕\u003c/button>\u003c/div>","\u003c/h3>\u003cp>Налаштуйте один раз — він зʼявлятиметься щомісяця автоматично.\u003c/p>\u003c/div>\u003cbutton class=\"btn ghost\" data-act=\"close\" type=\"button\" aria-label=\"Закрити\">✕\u003c/button>\u003c/div>"],["\u003cdiv class=\"f full\">\u003clabel for=\"p-sup\">Fornecedor *\u003c/label>\u003cdiv style=\"display:flex;gap:8px\">\u003cselect id=\"p-sup\" required style=\"flex:1\">\u003coption value=\"\">Escolha…\u003c/option>","\u003cdiv class=\"f full\">\u003clabel for=\"p-sup\">Supplier *\u003c/label>\u003cdiv style=\"display:flex;gap:8px\">\u003cselect id=\"p-sup\" required style=\"flex:1\">\u003coption value=\"\">Choose…\u003c/option>","\u003cdiv class=\"f full\">\u003clabel for=\"p-sup\">Постачальник *\u003c/label>\u003cdiv style=\"display:flex;gap:8px\">\u003cselect id=\"p-sup\" required style=\"flex:1\">\u003coption value=\"\">Оберіть…\u003c/option>"],["\u003cbutton class=\"btn\" data-act=\"sup-inline\" type=\"button\">+ Novo\u003c/button>","\u003cbutton class=\"btn\" data-act=\"sup-inline\" type=\"button\">+ New\u003c/button>","\u003cbutton class=\"btn\" data-act=\"sup-inline\" type=\"button\">+ Новий\u003c/button>"],["\u003cdiv class=\"f full\">\u003clabel for=\"p-desc\">Descrição *\u003c/label>\u003cinput id=\"p-desc\" required maxlength=\"140\" value=\"","\u003cdiv class=\"f full\">\u003clabel for=\"p-desc\">Description *\u003c/label>\u003cinput id=\"p-desc\" required maxlength=\"140\" value=\"","\u003cdiv class=\"f full\">\u003clabel for=\"p-desc\">Опис *\u003c/label>\u003cinput id=\"p-desc\" required maxlength=\"140\" value=\""],["\" placeholder=\"Ex.: Aluguel do escritório\">\u003c/div>","\" placeholder=\"e.g. Office rent\">\u003c/div>","\" placeholder=\"Напр.: Оренда офісу\">\u003c/div>"],["\u003cdiv class=\"f\">\u003clabel for=\"p-amt\">Valor (","\u003cdiv class=\"f\">\u003clabel for=\"p-amt\">Amount (","\u003cdiv class=\"f\">\u003clabel for=\"p-amt\">Сума ("],["\u003cdiv class=\"f\">\u003clabel for=\"p-freq\">Frequência\u003c/label>\u003cselect id=\"p-freq\">","\u003cdiv class=\"f\">\u003clabel for=\"p-freq\">Frequency\u003c/label>\u003cselect id=\"p-freq\">","\u003cdiv class=\"f\">\u003clabel for=\"p-freq\">Періодичність\u003c/label>\u003cselect id=\"p-freq\">"],["\u003cdiv class=\"f\">\u003clabel for=\"p-day\">Dia do vencimento\u003c/label>\u003cinput id=\"p-day\" type=\"number\" min=\"1\" max=\"31\" value=\"","\u003cdiv class=\"f\">\u003clabel for=\"p-day\">Due day\u003c/label>\u003cinput id=\"p-day\" type=\"number\" min=\"1\" max=\"31\" value=\"","\u003cdiv class=\"f\">\u003clabel for=\"p-day\">День оплати\u003c/label>\u003cinput id=\"p-day\" type=\"number\" min=\"1\" max=\"31\" value=\""],["\">\u003cspan class=\"hint\">Em meses mais curtos, usa o último dia.\u003c/span>\u003c/div>","\">\u003cspan class=\"hint\">In shorter months, the last day is used.\u003c/span>\u003c/div>","\">\u003cspan class=\"hint\">У коротших місяцях — останній день.\u003c/span>\u003c/div>"],["\u003cdiv class=\"f\">\u003clabel for=\"p-wd\">Dia da semana em que o invoice chega\u003c/label>\u003cselect id=\"p-wd\">\u003coption value=\"\">— não sei / varia\u003c/option>","\u003cdiv class=\"f\">\u003clabel for=\"p-wd\">Weekday the invoice arrives\u003c/label>\u003cselect id=\"p-wd\">\u003coption value=\"\">— don't know / varies\u003c/option>","\u003cdiv class=\"f\">\u003clabel for=\"p-wd\">День тижня, коли надходить інвойс\u003c/label>\u003cselect id=\"p-wd\">\u003coption value=\"\">— не знаю / змінюється\u003c/option>"],["\u003cdiv class=\"f\">\u003clabel for=\"p-method\">Forma de pagamento\u003c/label>\u003cselect id=\"p-method\">\u003coption value=\"\">—\u003c/option>","\u003cdiv class=\"f\">\u003clabel for=\"p-method\">Payment method\u003c/label>\u003cselect id=\"p-method\">\u003coption value=\"\">—\u003c/option>","\u003cdiv class=\"f\">\u003clabel for=\"p-method\">Спосіб оплати\u003c/label>\u003cselect id=\"p-method\">\u003coption value=\"\">—\u003c/option>"],["\u003cdiv class=\"f\">\u003clabel for=\"p-start\">Primeiro mês\u003c/label>\u003cinput id=\"p-start\" type=\"month\" required value=\"","\u003cdiv class=\"f\">\u003clabel for=\"p-start\">First month\u003c/label>\u003cinput id=\"p-start\" type=\"month\" required value=\"","\u003cdiv class=\"f\">\u003clabel for=\"p-start\">Перший місяць\u003c/label>\u003cinput id=\"p-start\" type=\"month\" required value=\""],["\u003cdiv class=\"f\">\u003clabel for=\"p-end\">Último mês (opcional)\u003c/label>\u003cinput id=\"p-end\" type=\"month\" value=\"","\u003cdiv class=\"f\">\u003clabel for=\"p-end\">Last month (optional)\u003c/label>\u003cinput id=\"p-end\" type=\"month\" value=\"","\u003cdiv class=\"f\">\u003clabel for=\"p-end\">Останній місяць (необовʼязково)\u003c/label>\u003cinput id=\"p-end\" type=\"month\" value=\""],["\">\u003cspan class=\"hint\">Preencha para encerrar o contrato.\u003c/span>\u003c/div>","\">\u003cspan class=\"hint\">Fill in to end the contract.\u003c/span>\u003c/div>","\">\u003cspan class=\"hint\">Заповніть, щоб завершити договір.\u003c/span>\u003c/div>"],[" style=\"width:auto\"> O valor muda todo mês (ex.: energia). Ajuste o valor real em cada mês.\u003c/label>"," style=\"width:auto\"> The amount changes every month (e.g. electricity). Enter the real amount each month.\u003c/label>"," style=\"width:auto\"> Сума змінюється щомісяця (напр., електроенергія). Вказуйте фактичну суму щомісяця.\u003c/label>"],["\u003cdiv class=\"f full\">\u003clabel for=\"p-notes\">Observações\u003c/label>\u003ctextarea id=\"p-notes\" maxlength=\"1000\">","\u003cdiv class=\"f full\">\u003clabel for=\"p-notes\">Notes\u003c/label>\u003ctextarea id=\"p-notes\" maxlength=\"1000\">","\u003cdiv class=\"f full\">\u003clabel for=\"p-notes\">Примітки\u003c/label>\u003ctextarea id=\"p-notes\" maxlength=\"1000\">"],["\" type=\"button\">Excluir\u003c/button>\u003c/span>","\" type=\"button\">Delete\u003c/button>\u003c/span>","\" type=\"button\">Видалити\u003c/button>\u003c/span>"],["Cancelar","Cancel","Скасувати"],["Fechar","Close","Закрити"],["\u003cbutton class=\"btn primary\" type=\"submit\">Salvar conta\u003c/button>","\u003cbutton class=\"btn primary\" type=\"submit\">Save bill\u003c/button>","\u003cbutton class=\"btn primary\" type=\"submit\">Зберегти рахунок\u003c/button>"],["Preencha fornecedor, descrição e primeiro mês.","Fill in supplier, description and first month.","Заповніть постачальника, опис і перший місяць."],["O último mês precisa ser depois do primeiro.","The last month must be after the first.","Останній місяць має бути пізніше за перший."],["Conta cadastrada","Bill added","Рахунок додано"],["Conta atualizada","Bill updated","Рахунок оновлено"],["\u003c/p>\u003c/div>\u003cbutton class=\"btn ghost\" data-act=\"close\" type=\"button\" aria-label=\"Fechar\">✕\u003c/button>\u003c/div>","\u003c/p>\u003c/div>\u003cbutton class=\"btn ghost\" data-act=\"close\" type=\"button\" aria-label=\"Close\">✕\u003c/button>\u003c/div>","\u003c/p>\u003c/div>\u003cbutton class=\"btn ghost\" data-act=\"close\" type=\"button\" aria-label=\"Закрити\">✕\u003c/button>\u003c/div>"],["\u003cdiv class=\"infobox\">\u003cdiv>\u003cspan>Vencimento\u003c/span>\u003cb class=\"num\">","\u003cdiv class=\"infobox\">\u003cdiv>\u003cspan>Due date\u003c/span>\u003cb class=\"num\">","\u003cdiv class=\"infobox\">\u003cdiv>\u003cspan>Термін оплати\u003c/span>\u003cb class=\"num\">"],["\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Valor previsto\u003c/span>\u003cb class=\"num\">","\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Expected amount\u003c/span>\u003cb class=\"num\">","\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Очікувана сума\u003c/span>\u003cb class=\"num\">"],["\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Invoice chega\u003c/span>\u003cb>","\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Invoice arrives\u003c/span>\u003cb>","\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Інвойс надходить\u003c/span>\u003cb>"],["\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Situação\u003c/span>","\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Status\u003c/span>","\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Статус\u003c/span>"],["\u003cdiv class=\"infobox\" style=\"background:var(--green-soft)\">\u003cdiv>\u003cspan>Pago em\u003c/span>\u003cb class=\"num\">","\u003cdiv class=\"infobox\" style=\"background:var(--green-soft)\">\u003cdiv>\u003cspan>Paid on\u003c/span>\u003cb class=\"num\">","\u003cdiv class=\"infobox\" style=\"background:var(--green-soft)\">\u003cdiv>\u003cspan>Оплачено\u003c/span>\u003cb class=\"num\">"],["\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Valor pago\u003c/span>\u003cb class=\"num\">","\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Amount paid\u003c/span>\u003cb class=\"num\">","\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Сплачена сума\u003c/span>\u003cb class=\"num\">"],["\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Nº invoice\u003c/span>\u003cb class=\"num\" style=\"overflow-wrap:anywhere\">","\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Invoice no.\u003c/span>\u003cb class=\"num\" style=\"overflow-wrap:anywhere\">","\u003c/b>\u003c/div>\u003cdiv>\u003cspan>№ інвойсу\u003c/span>\u003cb class=\"num\" style=\"overflow-wrap:anywhere\">"],["\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Enviado ao AP\u003c/span>\u003cb class=\"num\">","\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Sent to AP\u003c/span>\u003cb class=\"num\">","\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Надіслано в AP\u003c/span>\u003cb class=\"num\">"],["\u003cdiv class=\"f\">\u003clabel>Dados para pagamento\u003c/label>\u003cdiv class=\"num\" style=\"overflow-wrap:anywhere\">","\u003cdiv class=\"f\">\u003clabel>Payment details\u003c/label>\u003cdiv class=\"num\" style=\"overflow-wrap:anywhere\">","\u003cdiv class=\"f\">\u003clabel>Платіжні реквізити\u003c/label>\u003cdiv class=\"num\" style=\"overflow-wrap:anywhere\">"],["\u003cdiv class=\"f\">\u003clabel for=\"o-amt\">Valor desta cobrança\u003c/label>\u003cinput id=\"o-amt\" inputmode=\"decimal\" value=\"","\u003cdiv class=\"f\">\u003clabel for=\"o-amt\">Amount of this bill\u003c/label>\u003cinput id=\"o-amt\" inputmode=\"decimal\" value=\"","\u003cdiv class=\"f\">\u003clabel for=\"o-amt\">Сума цього рахунку\u003c/label>\u003cinput id=\"o-amt\" inputmode=\"decimal\" value=\""],["\">\u003cspan class=\"hint\">Deixe vazio para usar o valor previsto.\u003c/span>\u003c/div>","\">\u003cspan class=\"hint\">Leave empty to use the expected amount.\u003c/span>\u003c/div>","\">\u003cspan class=\"hint\">Залиште порожнім, щоб використати очікувану суму.\u003c/span>\u003c/div>"],["\u003cdiv class=\"f\">\u003clabel for=\"o-inv\">Nº do invoice\u003c/label>\u003cinput id=\"o-inv\" maxlength=\"80\" value=\"","\u003cdiv class=\"f\">\u003clabel for=\"o-inv\">Invoice no.\u003c/label>\u003cinput id=\"o-inv\" maxlength=\"80\" value=\"","\u003cdiv class=\"f\">\u003clabel for=\"o-inv\">№ інвойсу\u003c/label>\u003cinput id=\"o-inv\" maxlength=\"80\" value=\""],["Travado: este invoice já foi pago.","Locked: this invoice is already paid.","Заблоковано: цей інвойс уже оплачено."],["Registre quando o invoice chegar.","Record it when the invoice arrives.","Запишіть, коли надійде інвойс."],["\u003cdiv class=\"f\">\u003clabel for=\"o-recv\">Invoice recebido em\u003c/label>\u003cinput id=\"o-recv\" type=\"date\" max=\"","\u003cdiv class=\"f\">\u003clabel for=\"o-recv\">Invoice received on\u003c/label>\u003cinput id=\"o-recv\" type=\"date\" max=\"","\u003cdiv class=\"f\">\u003clabel for=\"o-recv\">Інвойс отримано\u003c/label>\u003cinput id=\"o-recv\" type=\"date\" max=\""],["\u003cdiv class=\"f\">\u003clabel for=\"o-method\">Forma de pagamento\u003c/label>\u003cselect id=\"o-method\">\u003coption value=\"\">—\u003c/option>","\u003cdiv class=\"f\">\u003clabel for=\"o-method\">Payment method\u003c/label>\u003cselect id=\"o-method\">\u003coption value=\"\">—\u003c/option>","\u003cdiv class=\"f\">\u003clabel for=\"o-method\">Спосіб оплати\u003c/label>\u003cselect id=\"o-method\">\u003coption value=\"\">—\u003c/option>"],["\u003cdiv class=\"f full\">\u003clabel for=\"o-notes\">Observações\u003c/label>\u003ctextarea id=\"o-notes\" maxlength=\"1000\" placeholder=\"Comprovante, juros, quem pagou…\">","\u003cdiv class=\"f full\">\u003clabel for=\"o-notes\">Notes\u003c/label>\u003ctextarea id=\"o-notes\" maxlength=\"1000\" placeholder=\"Receipt, interest, who paid…\">","\u003cdiv class=\"f full\">\u003clabel for=\"o-notes\">Примітки\u003c/label>\u003ctextarea id=\"o-notes\" maxlength=\"1000\" placeholder=\"Квитанція, пеня, хто оплатив…\">"],[" style=\"width:auto\"> Não haverá cobrança neste mês (dispensar)\u003c/label>"," style=\"width:auto\"> No charge this month (skip)\u003c/label>"," style=\"width:auto\"> Цього місяця оплати не буде (пропустити)\u003c/label>"],["\" type=\"button\">Marcar como pago…\u003c/button>","\" type=\"button\">Mark as paid…\u003c/button>","\" type=\"button\">Позначити як оплачений…\u003c/button>"],["\" type=\"button\">Desfazer pagamento\u003c/button>","\" type=\"button\">Undo payment\u003c/button>","\" type=\"button\">Скасувати оплату\u003c/button>"],["\" type=\"button\">Editar conta\u003c/button>\u003c/span>","\" type=\"button\">Edit bill\u003c/button>\u003c/span>","\" type=\"button\">Редагувати рахунок\u003c/button>\u003c/span>"],["Cancelar","Cancel","Скасувати"],["Fechar","Close","Закрити"],["\u003cbutton class=\"btn primary\" type=\"submit\">Salvar\u003c/button>","\u003cbutton class=\"btn primary\" type=\"submit\">Save\u003c/button>","\u003cbutton class=\"btn primary\" type=\"submit\">Зберегти\u003c/button>"],["Registro salvo","Record saved","Запис збережено"],["\u003cform id=\"form-paycheck\">\u003cdiv class=\"modal-head\">\u003cdiv>\u003cspan class=\"eyebrow\">Confirmar pagamento · ","\u003cform id=\"form-paycheck\">\u003cdiv class=\"modal-head\">\u003cdiv>\u003cspan class=\"eyebrow\">Confirm payment · ","\u003cform id=\"form-paycheck\">\u003cdiv class=\"modal-head\">\u003cdiv>\u003cspan class=\"eyebrow\">Підтвердити оплату · "],[" · vence "," · due "," · термін "],["\u003c/span>\u003c/p>\u003c/div>\u003cbutton class=\"btn ghost\" data-act=\"close\" type=\"button\" aria-label=\"Fechar\">✕\u003c/button>\u003c/div>","\u003c/span>\u003c/p>\u003c/div>\u003cbutton class=\"btn ghost\" data-act=\"close\" type=\"button\" aria-label=\"Close\">✕\u003c/button>\u003c/div>","\u003c/span>\u003c/p>\u003c/div>\u003cbutton class=\"btn ghost\" data-act=\"close\" type=\"button\" aria-label=\"Закрити\">✕\u003c/button>\u003c/div>"],["\u003cdiv class=\"lock\">\u003cb>Trava de segurança\u003c/b>\u003cspan>Para dar baixa, copie o número do invoice (do PDF ou do e-mail) e cole abaixo, e informe a data em que ele foi enviado ao Accounts Payable. Só então a confirmação é liberada.\u003c/span>\u003c/div>","\u003cdiv class=\"lock\">\u003cb>Safety lock\u003c/b>\u003cspan>To mark it as paid, copy the invoice number (from the PDF or email), paste it below, and enter the date it was sent to Accounts Payable. Only then is the confirmation unlocked.\u003c/span>\u003c/div>","\u003cdiv class=\"lock\">\u003cb>Захисне блокування\u003c/b>\u003cspan>Щоб позначити оплату, скопіюйте номер інвойсу (з PDF або листа), вставте його нижче й вкажіть дату надсилання в Accounts Payable. Лише тоді підтвердження стане доступним.\u003c/span>\u003c/div>"],["\u003cdiv class=\"f full\">\u003clabel for=\"pc-inv\">Nº do invoice *\u003c/label>\u003cinput id=\"pc-inv\" maxlength=\"80\" autocomplete=\"off\" spellcheck=\"false\" placeholder=\"Cole aqui o número do invoice\" class=\"num\">","\u003cdiv class=\"f full\">\u003clabel for=\"pc-inv\">Invoice no. *\u003c/label>\u003cinput id=\"pc-inv\" maxlength=\"80\" autocomplete=\"off\" spellcheck=\"false\" placeholder=\"Paste the invoice number here\" class=\"num\">","\u003cdiv class=\"f full\">\u003clabel for=\"pc-inv\">№ інвойсу *\u003c/label>\u003cinput id=\"pc-inv\" maxlength=\"80\" autocomplete=\"off\" spellcheck=\"false\" placeholder=\"Вставте сюди номер інвойсу\" class=\"num\">"],["Precisa ser igual ao nº registrado quando o invoice chegou (termina em \u003cb class=\"num\">","Must match the number recorded when the invoice arrived (ends in \u003cb class=\"num\">","Має збігатися з номером, записаним при отриманні інвойсу (закінчується на \u003cb class=\"num\">"],["Ainda não há nº registrado para este mês; o que você colar aqui será salvo.","No invoice number is recorded for this month yet; what you paste here will be saved.","Номер інвойсу за цей місяць ще не записано; те, що ви вставите, буде збережено."],["\u003cdiv class=\"f\">\u003clabel for=\"pc-ap\">Enviado ao Accounts Payable em *\u003c/label>\u003cinput id=\"pc-ap\" type=\"date\" max=\"","\u003cdiv class=\"f\">\u003clabel for=\"pc-ap\">Sent to Accounts Payable on *\u003c/label>\u003cinput id=\"pc-ap\" type=\"date\" max=\"","\u003cdiv class=\"f\">\u003clabel for=\"pc-ap\">Надіслано в Accounts Payable *\u003c/label>\u003cinput id=\"pc-ap\" type=\"date\" max=\""],["\u003cdiv class=\"f\">\u003clabel for=\"pc-paid\">Data do pagamento\u003c/label>\u003cinput id=\"pc-paid\" type=\"date\" max=\"","\u003cdiv class=\"f\">\u003clabel for=\"pc-paid\">Payment date\u003c/label>\u003cinput id=\"pc-paid\" type=\"date\" max=\"","\u003cdiv class=\"f\">\u003clabel for=\"pc-paid\">Дата оплати\u003c/label>\u003cinput id=\"pc-paid\" type=\"date\" max=\""],["\u003cdiv class=\"f\">\u003clabel for=\"pc-amt\">Valor pago\u003c/label>\u003cinput id=\"pc-amt\" inputmode=\"decimal\" value=\"","\u003cdiv class=\"f\">\u003clabel for=\"pc-amt\">Amount paid\u003c/label>\u003cinput id=\"pc-amt\" inputmode=\"decimal\" value=\"","\u003cdiv class=\"f\">\u003clabel for=\"pc-amt\">Сплачена сума\u003c/label>\u003cinput id=\"pc-amt\" inputmode=\"decimal\" value=\""],["\u003cdiv class=\"f\">\u003clabel for=\"pc-method\">Forma de pagamento\u003c/label>\u003cselect id=\"pc-method\">\u003coption value=\"\">—\u003c/option>","\u003cdiv class=\"f\">\u003clabel for=\"pc-method\">Payment method\u003c/label>\u003cselect id=\"pc-method\">\u003coption value=\"\">—\u003c/option>","\u003cdiv class=\"f\">\u003clabel for=\"pc-method\">Спосіб оплати\u003c/label>\u003cselect id=\"pc-method\">\u003coption value=\"\">—\u003c/option>"],["\u003clabel class=\"check paybox\" for=\"pc-ok\">\u003cinput id=\"pc-ok\" type=\"checkbox\" disabled> \u003cspan>Confirmo que este invoice foi enviado ao Accounts Payable e está \u003cb>pago\u003c/b>.\u003c/span>\u003c/label>","\u003clabel class=\"check paybox\" for=\"pc-ok\">\u003cinput id=\"pc-ok\" type=\"checkbox\" disabled> \u003cspan>I confirm this invoice was sent to Accounts Payable and is \u003cb>paid\u003c/b>.\u003c/span>\u003c/label>","\u003clabel class=\"check paybox\" for=\"pc-ok\">\u003cinput id=\"pc-ok\" type=\"checkbox\" disabled> \u003cspan>Підтверджую, що цей інвойс надіслано в Accounts Payable і його \u003cb>оплачено\u003c/b>.\u003c/span>\u003c/label>"],["\u003cdiv class=\"modal-foot\">\u003cbutton class=\"btn\" data-act=\"close\" type=\"button\">Cancelar\u003c/button>\u003cbutton class=\"btn primary\" id=\"pc-submit\" type=\"submit\" disabled>Confirmar pagamento\u003c/button>\u003c/div>\u003c/form>","\u003cdiv class=\"modal-foot\">\u003cbutton class=\"btn\" data-act=\"close\" type=\"button\">Cancel\u003c/button>\u003cbutton class=\"btn primary\" id=\"pc-submit\" type=\"submit\" disabled>Confirm payment\u003c/button>\u003c/div>\u003c/form>","\u003cdiv class=\"modal-foot\">\u003cbutton class=\"btn\" data-act=\"close\" type=\"button\">Скасувати\u003c/button>\u003cbutton class=\"btn primary\" id=\"pc-submit\" type=\"submit\" disabled>Підтвердити оплату\u003c/button>\u003c/div>\u003c/form>"],["Cole o número do invoice","Paste the invoice number","Вставте номер інвойсу"],["O número não confere com o invoice registrado","The number does not match the recorded invoice","Номер не збігається із записаним інвойсом"],["Número do invoice conferido","Invoice number matches","Номер інвойсу збігається"],[" (colado)"," (pasted)"," (вставлено)"],["Informe a data de envio ao Accounts Payable","Enter the date it was sent to Accounts Payable","Вкажіть дату надсилання в Accounts Payable"],["A data de envio não pode ser no futuro","The send date cannot be in the future","Дата надсилання не може бути в майбутньому"],["A data de envio é anterior ao recebimento do invoice (","The send date is before the invoice was received (","Дата надсилання раніша за дату отримання інвойсу ("],["Data de envio ao AP: ","Sent to AP on: ","Надіслано в AP: "],["Pago: ","Paid: ","Оплачено: "],["pago","paid","оплачено"],["em atraso","overdue","прострочено"],["vence em breve","due soon","скоро термін"],["a vencer","upcoming","очікує"],["dispensado","skipped","пропущено"],["Sem categoria","No category","Без категорії"],["\u003c/p>\u003c/div>\u003c/div>\u003cbutton class=\"btn ghost\" data-act=\"close\" type=\"button\" aria-label=\"Fechar\">✕\u003c/button>\u003c/div>","\u003c/p>\u003c/div>\u003c/div>\u003cbutton class=\"btn ghost\" data-act=\"close\" type=\"button\" aria-label=\"Close\">✕\u003c/button>\u003c/div>","\u003c/p>\u003c/div>\u003c/div>\u003cbutton class=\"btn ghost\" data-act=\"close\" type=\"button\" aria-label=\"Закрити\">✕\u003c/button>\u003c/div>"],["\u003cdiv class=\"modal-body\">\u003cdiv class=\"infobox\">\u003cdiv>\u003cspan>Contato\u003c/span>\u003cb>","\u003cdiv class=\"modal-body\">\u003cdiv class=\"infobox\">\u003cdiv>\u003cspan>Contact\u003c/span>\u003cb>","\u003cdiv class=\"modal-body\">\u003cdiv class=\"infobox\">\u003cdiv>\u003cspan>Контакт\u003c/span>\u003cb>"],["\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Documento\u003c/span>\u003cb class=\"num\">","\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Tax ID\u003c/span>\u003cb class=\"num\">","\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Податковий номер\u003c/span>\u003cb class=\"num\">"],["\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Pagamento\u003c/span>\u003cb style=\"overflow-wrap:anywhere\">","\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Payment\u003c/span>\u003cb style=\"overflow-wrap:anywhere\">","\u003c/b>\u003c/div>\u003cdiv>\u003cspan>Оплата\u003c/span>\u003cb style=\"overflow-wrap:anywhere\">"],["\u003cdiv>\u003cspan class=\"eyebrow\">Últimos 12 meses\u003c/span>\u003c/div>","\u003cdiv>\u003cspan class=\"eyebrow\">Last 12 months\u003c/span>\u003c/div>","\u003cdiv>\u003cspan class=\"eyebrow\">Останні 12 місяців\u003c/span>\u003c/div>"],["\u003cp style=\"margin:0;color:var(--muted)\">Nenhuma conta cadastrada para este fornecedor.\u003c/p>","\u003cp style=\"margin:0;color:var(--muted)\">No bills for this supplier yet.\u003c/p>","\u003cp style=\"margin:0;color:var(--muted)\">Для цього постачальника ще немає рахунків.\u003c/p>"],["\" type=\"button\">Editar fornecedor\u003c/button>","\" type=\"button\">Edit supplier\u003c/button>","\" type=\"button\">Редагувати постачальника\u003c/button>"],["\" type=\"button\">Ver no mês\u003c/button>","\" type=\"button\">See in month view\u003c/button>","\" type=\"button\">Показати в місяці\u003c/button>"],["\" type=\"button\">+ Conta para este fornecedor\u003c/button>","\" type=\"button\">+ Bill for this supplier\u003c/button>","\" type=\"button\">+ Рахунок для цього постачальника\u003c/button>"],["\u003cdiv class=\"modal-head\">\u003cdiv>\u003ch3>Adicionar\u003c/h3>\u003c/div>\u003cbutton class=\"btn ghost\" data-act=\"close\" type=\"button\" aria-label=\"Fechar\">✕\u003c/button>\u003c/div>\u003cdiv class=\"modal-body sheet-actions\">","\u003cdiv class=\"modal-head\">\u003cdiv>\u003ch3>Add\u003c/h3>\u003c/div>\u003cbutton class=\"btn ghost\" data-act=\"close\" type=\"button\" aria-label=\"Close\">✕\u003c/button>\u003c/div>\u003cdiv class=\"modal-body sheet-actions\">","\u003cdiv class=\"modal-head\">\u003cdiv>\u003ch3>Додати\u003c/h3>\u003c/div>\u003cbutton class=\"btn ghost\" data-act=\"close\" type=\"button\" aria-label=\"Закрити\">✕\u003c/button>\u003c/div>\u003cdiv class=\"modal-body sheet-actions\">"],["\u003cbutton class=\"btn primary\" data-act=\"new-payment\" type=\"button\">\u003cb>Nova conta recorrente\u003c/b>\u003cspan>Aluguel, energia, licenças…\u003c/span>\u003c/button>","\u003cbutton class=\"btn primary\" data-act=\"new-payment\" type=\"button\">\u003cb>New recurring bill\u003c/b>\u003cspan>Rent, utilities, licences…\u003c/span>\u003c/button>","\u003cbutton class=\"btn primary\" data-act=\"new-payment\" type=\"button\">\u003cb>Новий регулярний рахунок\u003c/b>\u003cspan>Оренда, комунальні, ліцензії…\u003c/span>\u003c/button>"],["\u003cbutton class=\"btn\" data-act=\"new-supplier\" type=\"button\">\u003cb>Novo fornecedor\u003c/b>\u003cspan>Quem envia o invoice\u003c/span>\u003c/button>\u003c/div>","\u003cbutton class=\"btn\" data-act=\"new-supplier\" type=\"button\">\u003cb>New supplier\u003c/b>\u003cspan>Who sends the invoice\u003c/span>\u003c/button>\u003c/div>","\u003cbutton class=\"btn\" data-act=\"new-supplier\" type=\"button\">\u003cb>Новий постачальник\u003c/b>\u003cspan>Хто надсилає інвойс\u003c/span>\u003c/button>\u003c/div>"],["Primeiro cadastre o fornecedor","Add the supplier first","Спершу додайте постачальника"],["\u003cdiv class=\"confirm\">\u003cspan>Desfazer o pagamento deste mês? A conta volta a aparecer como não paga.\u003c/span>\u003cbutton class=\"btn small danger\" data-act=\"unpay-yes\" data-key=\"","\u003cdiv class=\"confirm\">\u003cspan>Undo this month's payment? The bill will show as unpaid again.\u003c/span>\u003cbutton class=\"btn small danger\" data-act=\"unpay-yes\" data-key=\"","\u003cdiv class=\"confirm\">\u003cspan>Скасувати оплату за цей місяць? Рахунок знову стане неоплаченим.\u003c/span>\u003cbutton class=\"btn small danger\" data-act=\"unpay-yes\" data-key=\""],["\" type=\"button\">Sim, desfazer\u003c/button>\u003c/div>","\" type=\"button\">Yes, undo\u003c/button>\u003c/div>","\" type=\"button\">Так, скасувати\u003c/button>\u003c/div>"],["Pagamento desfeito","Payment undone","Оплату скасовано"],["\u003cdiv class=\"confirm\">\u003cspan>Este fornecedor tem ","\u003cdiv class=\"confirm\">\u003cspan>This supplier has ","\u003cdiv class=\"confirm\">\u003cspan>У цього постачальника є "],[" conta(s). Exclua ou mova as contas antes.\u003c/span>\u003c/div>"," bill(s). Delete or move them first.\u003c/span>\u003c/div>"," рахунок(-ки). Спершу видаліть або перенесіть їх.\u003c/span>\u003c/div>"],["\u003cdiv class=\"confirm\">\u003cspan>Excluir este fornecedor?\u003c/span>\u003cbutton class=\"btn small danger\" data-act=\"del-supplier-yes\" data-id=\"","\u003cdiv class=\"confirm\">\u003cspan>Delete this supplier?\u003c/span>\u003cbutton class=\"btn small danger\" data-act=\"del-supplier-yes\" data-id=\"","\u003cdiv class=\"confirm\">\u003cspan>Видалити цього постачальника?\u003c/span>\u003cbutton class=\"btn small danger\" data-act=\"del-supplier-yes\" data-id=\""],["\" type=\"button\">Sim, excluir\u003c/button>\u003c/div>","\" type=\"button\">Yes, delete\u003c/button>\u003c/div>","\" type=\"button\">Так, видалити\u003c/button>\u003c/div>"],["Fornecedor excluído","Supplier deleted","Постачальника видалено"],["\u003cdiv class=\"confirm\">\u003cspan>Excluir esta conta","\u003cdiv class=\"confirm\">\u003cspan>Delete this bill","\u003cdiv class=\"confirm\">\u003cspan>Видалити цей рахунок"],[" e os "," and its "," і його "],[" registros de pagamento dela"," payment records"," записів про оплату"],["? Para apenas parar de cobrar, preencha “Último mês”.\u003c/span>\u003cbutton class=\"btn small danger\" data-act=\"del-payment-yes\" data-id=\"","? To just stop it, fill in “Last month” instead.\u003c/span>\u003cbutton class=\"btn small danger\" data-act=\"del-payment-yes\" data-id=\"","? Щоб лише припинити його, заповніть «Останній місяць».\u003c/span>\u003cbutton class=\"btn small danger\" data-act=\"del-payment-yes\" data-id=\""],["\" type=\"button\">Sim, excluir\u003c/button>\u003c/div>","\" type=\"button\">Yes, delete\u003c/button>\u003c/div>","\" type=\"button\">Так, видалити\u003c/button>\u003c/div>"],["Conta excluída","Bill deleted","Рахунок видалено"],["Moeda alterada para ","Currency changed to ","Валюту змінено на "],["Exemplos apagados","Examples deleted","Приклади видалено"],["Pago","Paid","Оплачено"],["Dispensado","Skipped","Пропущено"],["Em atraso","Overdue","Прострочено"],["Vence em breve","Due soon","Скоро термін"],["A vencer","Upcoming","Очікує оплати"],["Mês","Month","Місяць"],["Vencimento","Due date","Термін оплати"],["Fornecedor","Supplier","Постачальник"],["Descrição","Description","Опис"],["Frequência","Frequency","Періодичність"],["Valor previsto","Expected amount","Очікувана сума"],["Valor cobrado","Amount billed","Виставлена сума"],["Situação","Status","Статус"],["Invoice recebido em","Invoice received on","Інвойс отримано"],["Nº invoice","Invoice no.","№ інвойсу"],["Enviado ao AP em","Sent to AP on","Надіслано в AP"],["Pago em","Paid on","Оплачено"],["Valor pago","Amount paid","Сплачена сума"],["Forma","Method","Спосіб"],["Observações","Notes","Примітки"],["Exportação indisponível nesta visualização.","Export is not available in this view.","Експорт недоступний у цьому перегляді."],["Não foi possível exportar o arquivo.","Could not export the file.","Не вдалося експортувати файл."]];
+const PH = {"+ Conta para este fornecedor": ["+ Bill for this supplier", "+ Рахунок для цього постачальника"], "+ Fornecedor": ["+ Supplier", "+ Постачальник"], "+ Nova conta": ["+ New bill", "+ Новий рахунок"], "+ Novo": ["+ New", "+ Новий"], "1. Cadastre um fornecedor. 2. Crie uma conta recorrente para ele (valor, frequência e dia de vencimento). 3. Todo mês a conta aparece aqui e você marca como paga": ["1. Add a supplier. 2. Create a recurring bill for it (amount, frequency and due day). 3. Every month the bill shows up here and you mark it as paid", "1. Додайте постачальника. 2. Створіть для нього регулярний рахунок (сума, періодичність і день оплати). 3. Щомісяця рахунок зʼявлятиметься тут, і ви позначатимете його як оплачений"], "? Para apenas parar de cobrar, preencha “Último mês”": ["? To just stop it, fill in “Last month” instead", "? Щоб лише припинити його, заповніть «Останній місяць»"], "A data de envio não pode ser no futuro": ["The send date cannot be in the future", "Дата надсилання не може бути в майбутньому"], "A data de envio é anterior ao recebimento do invoice": ["The send date is before the invoice was received", "Дата надсилання раніша за дату отримання інвойсу"], "A vencer": ["Upcoming", "Очікує оплати"], "Abra esta página no claude.ai, conectado à sua conta, para ver e salvar os pagamentos": ["Open this page on claude.ai, signed in to your account, to see and save payments", "Відкрийте цю сторінку на claude.ai, увійшовши у свій акаунт, щоб бачити й зберігати платежі"], "Adicionar": ["Add", "Додати"], "Ainda não há nº registrado para este mês; o que você colar aqui será salvo": ["No invoice number is recorded for this month yet; what you paste here will be saved", "Номер інвойсу за цей місяць ще не записано; те, що ви вставите, буде збережено"], "Aluguel, Energia, Software": ["Rent, Utilities, Software", "Оренда, Комунальні, ПЗ"], "Aluguel, energia, licenças": ["Rent, utilities, licences", "Оренда, комунальні, ліцензії"], "Ano anterior": ["Previous year", "Попередній рік"], "Anual": ["Yearly", "Щороку"], "Apagar exemplos": ["Delete examples", "Видалити приклади"], "Apagar todos os fornecedores, contas e registros marcados como exemplo? Seus próprios dados não são tocados": ["Delete all suppliers, bills and records marked as example? Your own data is not touched", "Видалити всіх постачальників, рахунки й записи, позначені як приклад? Ваші власні дані не зачіпаються"], "Ativa": ["Active", "Активний"], "Banco de dados indisponível": ["Database unavailable", "База даних недоступна"], "Bimestral": ["Every 2 months", "Раз на 2 місяці"], "Buscando fornecedores e contas": ["Fetching suppliers and bills", "Завантаження постачальників і рахунків"], "Buscar descrição, nº invoice": ["Search description, invoice no.", "Пошук: опис, № інвойсу"], "CNPJ / CPF / NIF": ["Tax ID (CNPJ / NIF / VAT)", "Податковий номер (ЄДРПОУ / ІПН / VAT)"], "Cada linha é uma conta, cada coluna um mês": ["Each row is a bill, each column a month", "Кожен рядок — рахунок, кожен стовпець — місяць"], "Cadastre contas recorrentes para preencher a grade": ["Add recurring bills to fill the grid", "Додайте регулярні рахунки, щоб заповнити таблицю"], "Cadastre quem envia cobranças para você": ["Add the companies that send you bills", "Додайте компанії, які надсилають вам рахунки"], "Cancelar": ["Cancel", "Скасувати"], "Carregando seus pagamentos": ["Loading your payments", "Завантаження ваших платежів"], "Categoria": ["Category", "Категорія"], "Chave PIX, banco/agência/conta, IBAN": ["IBAN, bank account, PIX key", "IBAN, банківський рахунок, ключ PIX"], "Cole aqui o número do invoice": ["Paste the invoice number here", "Вставте сюди номер інвойсу"], "Cole o número do invoice": ["Paste the invoice number", "Вставте номер інвойсу"], "Comece cadastrando suas contas": ["Start by adding your bills", "Почніть із додавання рахунків"], "Comprovante, juros, quem pagou": ["Receipt, interest, who paid", "Квитанція, пеня, хто оплатив"], "Conectando ao banco de dados": ["Connecting to the database", "Підключення до бази даних"], "Confirmar pagamento": ["Confirm payment", "Підтвердити оплату"], "Confirmo que este invoice foi enviado ao Accounts Payable e está": ["I confirm this invoice was sent to Accounts Payable and is", "Підтверджую, що цей інвойс надіслано в Accounts Payable і його"], "Conta": ["Bill", "Рахунок"], "Conta atualizada": ["Bill updated", "Рахунок оновлено"], "Conta cadastrada": ["Bill added", "Рахунок додано"], "Conta excluída": ["Bill deleted", "Рахунок видалено"], "Conta recorrente": ["Recurring bill", "Регулярний рахунок"], "Contas": ["Bills", "Рахунки"], "Contas recorrentes": ["Recurring bills", "Регулярні рахунки"], "Contato": ["Contact", "Контакт"], "Dados de exemplo": ["Example data", "Приклади даних"], "Dados para pagamento": ["Payment details", "Платіжні реквізити"], "Dados salvos e compartilhados com quem tem acesso a esta página": ["Data is saved and shared with everyone who has access to this page", "Дані зберігаються й доступні всім, хто має доступ до цієї сторінки"], "Data de envio ao AP": ["Sent to AP on", "Надіслано в AP"], "Data do pagamento": ["Payment date", "Дата оплати"], "Defina em cada conta o dia da semana em que o invoice chega para vê-los aqui": ["Set the weekday each bill's invoice arrives to see them here", "Вкажіть у кожному рахунку день тижня, коли надходить інвойс, щоб бачити їх тут"], "Defina uma vez; ela aparece automaticamente em cada mês": ["Set it up once; it appears automatically every month", "Налаштуйте один раз — він зʼявлятиметься щомісяця автоматично"], "Deixe vazio para usar o valor previsto": ["Leave empty to use the expected amount", "Залиште порожнім, щоб використати очікувану суму"], "Descrição": ["Description", "Опис"], "Desfazer o pagamento deste mês? A conta volta a aparecer como não paga": ["Undo this month's payment? The bill will show as unpaid again", "Скасувати оплату за цей місяць? Рахунок знову стане неоплаченим"], "Desfazer pagamento": ["Undo payment", "Скасувати оплату"], "Detalhes": ["Details", "Деталі"], "Dia da semana em que o invoice chega": ["Weekday the invoice arrives", "День тижня, коли надходить інвойс"], "Dia do vencimento": ["Due day", "День оплати"], "Dispensado": ["Skipped", "Пропущено"], "Doc": ["Tax ID", "Под. №"], "Documento": ["Tax ID", "Податковий номер"], "Editar": ["Edit", "Редагувати"], "Editar conta": ["Edit bill", "Редагувати рахунок"], "Editar fornecedor": ["Edit supplier", "Редагувати постачальника"], "Editar ›": ["Edit ›", "Редагувати ›"], "Em aberto por fornecedor": ["Open by supplier", "Неоплачене за постачальниками"], "Em atraso": ["Overdue", "Прострочено"], "Em dia": ["Up to date", "Без боргів"], "Em meses mais curtos, usa o último dia": ["In shorter months, the last day is used", "У коротших місяцях — останній день"], "Encerrada": ["Ended", "Завершено"], "Enviado ao AP": ["Sent to AP", "Надіслано в AP"], "Enviado ao AP em": ["Sent to AP on", "Надіслано в AP"], "Enviado ao Accounts Payable em": ["Sent to Accounts Payable on", "Надіслано в Accounts Payable"], "Escolha": ["Choose", "Оберіть"], "Este fornecedor tem": ["This supplier has", "У цього постачальника є"], "Ex.: Aluguel do escritório": ["e.g. Office rent", "Напр.: Оренда офісу"], "Ex.: Imobiliária Central": ["e.g. Central Properties Ltd", "Напр.: ТОВ «Центральна нерухомість»"], "Excluir": ["Delete", "Видалити"], "Excluir esta conta": ["Delete this bill", "Видалити цей рахунок"], "Excluir este fornecedor": ["Delete this supplier", "Видалити цього постачальника"], "Exemplo": ["Example", "Приклад"], "Exemplos apagados": ["Examples deleted", "Приклади видалено"], "Exportar CSV": ["Export CSV", "Експорт CSV"], "Exportação indisponível nesta visualização": ["Export is not available in this view", "Експорт недоступний у цьому перегляді"], "Falta pagar": ["Left to pay", "Залишилось сплатити"], "Fechar": ["Close", "Закрити"], "Filtrar por situação": ["Filter by status", "Фільтр за статусом"], "Forma": ["Method", "Спосіб"], "Forma de pagamento": ["Payment method", "Спосіб оплати"], "Fornecedor": ["Supplier", "Постачальник"], "Fornecedor atualizado": ["Supplier updated", "Постачальника оновлено"], "Fornecedor cadastrado": ["Supplier added", "Постачальника додано"], "Fornecedor excluído": ["Supplier deleted", "Постачальника видалено"], "Fornecedores": ["Suppliers", "Постачальники"], "Frequência": ["Frequency", "Періодичність"], "Grade anual": ["Year grid", "Річна таблиця"], "Hoje": ["Today", "Сьогодні"], "Informe a data de envio ao Accounts Payable": ["Enter the date it was sent to Accounts Payable", "Вкажіть дату надсилання в Accounts Payable"], "Invoice chega": ["Invoice arrives", "Інвойс надходить"], "Invoice recebido": ["Invoice received", "Інвойс отримано"], "Invoice recebido em": ["Invoice received on", "Інвойс отримано"], "Invoices da semana": ["Invoices this week", "Інвойси тижня"], "Invoices recebidos sem pagar": ["Invoices received, unpaid", "Отримані неоплачені інвойси"], "Marcar como pago": ["Mark as paid", "Позначити як оплачений"], "Mensal": ["Monthly", "Щомісяця"], "Moeda": ["Currency", "Валюта"], "Moeda alterada para": ["Currency changed to", "Валюту змінено на"], "Média mensal das contas ativas": ["Monthly average of active bills", "Середньомісячна сума активних рахунків"], "Mês": ["Month", "Місяць"], "Mês anterior": ["Previous month", "Попередній місяць"], "Mês atual": ["This month", "Поточний місяць"], "Nada por aqui": ["Nothing here", "Тут нічого немає"], "Nenhum fornecedor ainda": ["No suppliers yet", "Ще немає постачальників"], "Nenhum fornecedor com valores em aberto": ["No supplier has open amounts", "Немає постачальників із неоплаченими сумами"], "Nenhuma conta atrasada ou vencendo nos próximos 7 dias": ["No bills overdue or due in the next 7 days", "Немає прострочених рахунків чи рахунків на найближчі 7 днів"], "Nenhuma conta cadastrada": ["No bills yet", "Ще немає рахунків"], "Nenhuma conta cadastrada para este fornecedor": ["No bills for this supplier yet", "Для цього постачальника ще немає рахунків"], "Nenhuma conta corresponde aos filtros": ["No bills match the filters", "Жоден рахунок не відповідає фільтрам"], "Nenhuma conta em": ["No bills in", "Немає рахунків у"], "Nenhuma conta prevista para este mês": ["No bills expected this month", "На цей місяць рахунків не заплановано"], "Nome": ["Name", "Назва"], "Nome, e-mail ou telefone": ["Name, email or phone", "Імʼя, e-mail або телефон"], "Nova conta recorrente": ["New recurring bill", "Новий регулярний рахунок"], "Novo fornecedor": ["New supplier", "Новий постачальник"], "Nº do invoice": ["Invoice no.", "№ інвойсу"], "Nº invoice": ["Invoice no.", "№ інвойсу"], "Não foi possível exportar o arquivo": ["Could not export the file", "Не вдалося експортувати файл"], "Não foi possível falar com o banco de dados. Os dados exibidos podem estar desatualizados": ["Could not reach the database. The data shown may be out of date", "Не вдалося звʼязатися з базою даних. Показані дані можуть бути застарілими"], "Não foi possível salvar. Tente de novo em instantes": ["Could not save. Try again in a moment", "Не вдалося зберегти. Спробуйте ще раз за мить"], "Não haverá cobrança neste mês (dispensar": ["No charge this month (skip", "Цього місяця оплати не буде (пропустити"], "Não pagos": ["Unpaid", "Неоплачені"], "Número do invoice conferido": ["Invoice number matches", "Номер інвойсу збігається"], "O banco de dados está cheio. Apague registros antigos": ["The database is full. Delete old records", "База даних заповнена. Видаліть старі записи"], "O número não confere com o invoice registrado": ["The number does not match the recorded invoice", "Номер не збігається із записаним інвойсом"], "O que se repete e quando": ["What repeats and when", "Що повторюється і коли"], "O valor muda todo mês (ex.: energia). Ajuste o valor real em cada mês": ["The amount changes every month (e.g. electricity). Enter the real amount each month", "Сума змінюється щомісяця (напр., електроенергія). Вказуйте фактичну суму щомісяця"], "O último mês precisa ser depois do primeiro": ["The last month must be after the first", "Останній місяць має бути пізніше за перший"], "Observações": ["Notes", "Примітки"], "Os itens marcados com “Exemplo” estão aqui só para você ver como funciona. Cadastre os seus e apague os exemplos quando quiser": ["Items marked “Example” are here only to show how it works. Add your own and delete the examples whenever you like", "Елементи з позначкою «Приклад» тут лише для демонстрації. Додайте власні й видаліть приклади, коли забажаєте"], "Pagamento": ["Payment", "Оплата"], "Pagamento desfeito": ["Payment undone", "Оплату скасовано"], "Pagamento único": ["One-off payment", "Одноразовий платіж"], "Pagamentos do mês": ["This month's payments", "Платежі місяця"], "Pagar": ["Pay", "Оплатити"], "Pago": ["Paid", "Оплачено"], "Pago em": ["Paid on", "Оплачено"], "Pagos": ["Paid", "Оплачені"], "Para dar baixa, copie o número do invoice (do PDF ou do e-mail) e cole abaixo, e informe a data em que ele foi enviado ao Accounts Payable. Só então a confirmação é liberada": ["To mark it as paid, copy the invoice number (from the PDF or email), paste it below, and enter the date it was sent to Accounts Payable. Only then is the confirmation unlocked", "Щоб позначити оплату, скопіюйте номер інвойсу (з PDF або листа), вставте його нижче й вкажіть дату надсилання в Accounts Payable. Лише тоді підтвердження стане доступним"], "Período": ["Period", "Період"], "Precisa de atenção": ["Needs attention", "Потребує уваги"], "Precisa ser igual ao nº registrado quando o invoice chegou (termina em": ["Must match the number recorded when the invoice arrived (ends in", "Має збігатися з номером, записаним при отриманні інвойсу (закінчується на"], "Preencha fornecedor, descrição e primeiro mês": ["Fill in supplier, description and first month", "Заповніть постачальника, опис і перший місяць"], "Preencha para encerrar o contrato": ["Fill in to end the contract", "Заповніть, щоб завершити договір"], "Previsto": ["Expected", "Очікувано"], "Primeiro cadastre o fornecedor": ["Add the supplier first", "Спершу додайте постачальника"], "Primeiro mês": ["First month", "Перший місяць"], "Próximo ano": ["Next year", "Наступний рік"], "Próximo mês": ["Next month", "Наступний місяць"], "Quem envia a cobrança": ["Who sends the bill", "Хто надсилає рахунок"], "Quem envia o invoice": ["Who sends the invoice", "Хто надсилає інвойс"], "Quem você paga": ["Who you pay", "Кому ви платите"], "Registre quando o invoice chegar": ["Record it when the invoice arrives", "Запишіть, коли надійде інвойс"], "Registro salvo": ["Record saved", "Запис збережено"], "Salvar": ["Save", "Зберегти"], "Salvar conta": ["Save bill", "Зберегти рахунок"], "Salvar fornecedor": ["Save supplier", "Зберегти постачальника"], "Sem categoria": ["No category", "Без категорії"], "Sem conexão com o banco de dados no momento": ["No connection to the database right now", "Зараз немає зʼєднання з базою даних"], "Sem conexão com o banco de dados. Abra a página no claude.ai": ["No connection to the database. Open the page on claude.ai", "Немає зʼєднання з базою даних. Відкрийте сторінку на claude.ai"], "Sem fornecedor": ["No supplier", "Без постачальника"], "Semestral": ["Every 6 months", "Раз на півроку"], "Sim, apagar exemplos": ["Yes, delete examples", "Так, видалити приклади"], "Sim, desfazer": ["Yes, undo", "Так, скасувати"], "Sim, excluir": ["Yes, delete", "Так, видалити"], "Situação": ["Status", "Статус"], "Todos": ["All", "Усі"], "Todos os fornecedores": ["All suppliers", "Усі постачальники"], "Trava de segurança": ["Safety lock", "Захисне блокування"], "Travado: este invoice já foi pago": ["Locked: this invoice is already paid", "Заблоковано: цей інвойс уже оплачено"], "Trimestral": ["Quarterly", "Щокварталу"], "Tudo em dia": ["All up to date", "Усе сплачено вчасно"], "Use “+ Nova conta” para registrar um pagamento que se repete": ["Use “+ New bill” to record a payment that repeats", "Натисніть «+ Новий рахунок», щоб додати платіж, що повторюється"], "Valor": ["Amount", "Сума"], "Valor cobrado": ["Amount billed", "Виставлена сума"], "Valor desta cobrança": ["Amount of this bill", "Сума цього рахунку"], "Valor pago": ["Amount paid", "Сплачена сума"], "Valor previsto": ["Expected amount", "Очікувана сума"], "Vence amanhã": ["Due tomorrow", "Термін завтра"], "Vence dia": ["Due day", "День оплати"], "Vence em": ["Due in", "Термін через"], "Vence em até 7 dias": ["Due within 7 days", "Термін протягом 7 днів"], "Vence em breve": ["Due soon", "Скоро термін"], "Vence hoje": ["Due today", "Термін сьогодні"], "Vencem em 7 dias": ["Due in 7 days", "Термін за 7 днів"], "Vencimento": ["Due date", "Термін оплати"], "Ver": ["View", "Переглянути"], "Ver no mês": ["See in month view", "Показати в місяці"], "Ver ›": ["View ›", "Переглянути ›"], "Visão geral": ["Overview", "Огляд"], "Você está no modo somente leitura": ["You are in read-only mode", "Ви в режимі лише перегляду"], "Você só tem permissão de leitura nesta página": ["You only have read access to this page", "У вас лише доступ на перегляд цієї сторінки"], "a vencer": ["upcoming", "очікує"], "aberto": ["open", "відкр."], "abr": ["Apr", "кві"], "abril": ["April", "квітень"], "ago": ["Aug", "сер"], "agosto": ["August", "серпень"], "aguardando": ["waiting", "очікується"], "atrasado": ["overdue", "прострочено"], "atraso": ["late", "простр."], "cadastrados": ["added", "додано"], "colado": ["pasted", "вставлено"], "conta(s). Exclua ou mova as contas antes": ["bill(s). Delete or move them first", "рахунок(-ки). Спершу видаліть або перенесіть їх"], "contas ativas": ["active bills", "активні рахунки"], "dez": ["Dec", "гру"], "dezembro": ["December", "грудень"], "dia": ["day", "день"], "dias": ["days", "дн."], "dispens": ["skip", "пропуск"], "dispensado": ["skipped", "пропущено"], "dom": ["Sun", "нд"], "domingo": ["Sunday", "неділя"], "e os": ["and its", "і його"], "em": ["on", "—"], "em atraso": ["overdue", "прострочено"], "fev": ["Feb", "лют"], "fevereiro": ["February", "лютий"], "hoje": ["today", "сьогодні"], "itens": ["items", "поз."], "jan": ["Jan", "січ"], "janeiro": ["January", "січень"], "jul": ["Jul", "лип"], "julho": ["July", "липень"], "jun": ["Jun", "чер"], "junho": ["June", "червень"], "mai": ["May", "тра"], "maio": ["May", "травень"], "mar": ["Mar", "бер"], "março": ["March", "березень"], "média/mês": ["avg/month", "сер./міс."], "nov": ["Nov", "лис"], "novembro": ["November", "листопад"], "não sei / varia": ["don't know / varies", "не знаю / змінюється"], "out": ["Oct", "жов"], "outubro": ["October", "жовтень"], "pago": ["paid", "оплачено"], "qua": ["Wed", "ср"], "quarta": ["Wednesday", "середа"], "qui": ["Thu", "чт"], "quinta": ["Thursday", "четвер"], "recebido": ["received", "отримано"], "registros de pagamento dela": ["payment records", "записів про оплату"], "seg": ["Mon", "пн"], "segunda": ["Monday", "понеділок"], "sem descrição": ["no description", "без опису"], "sem fim": ["no end", "без кінця"], "set": ["Sep", "вер"], "setembro": ["September", "вересень"], "sex": ["Fri", "пт"], "sexta": ["Friday", "пʼятниця"], "sáb": ["Sat", "сб"], "sábado": ["Saturday", "субота"], "ter": ["Tue", "вт"], "terça": ["Tuesday", "вівторок"], "valor estimado": ["estimated", "орієнтовно"], "valor variável": ["variable amount", "змінна сума"], "variável": ["variable", "змінна"], "vence": ["due", "термін"], "vence dia": ["due day", "день оплати"], "vence em breve": ["due soon", "скоро термін"], "Último mês (opcional": ["Last month (optional", "Останній місяць (необовʼязково"], "Últimos 12 meses": ["Last 12 months", "Останні 12 місяців"], "● invoice recebido": ["● invoice received", "● інвойс отримано"], "invoice": ["invoice", "інвойс"], "Invoice": ["Invoice", "Інвойс"], "Contas em Dia": ["Bills on Time", "Рахунки вчасно"], "Pagamentos periódicos a fornecedores": ["Recurring supplier payments", "Регулярні платежі постачальникам"], "Por mês": ["By month", "По місяцях"], "Seções": ["Sections", "Розділи"], "Fornec.": ["Suppliers", "Постач."], "Grade": ["Grid", "Таблиця"], "Painel": ["Dashboard", "Панель"], "Carregando seus pagamentos…": ["Loading your payments…", "Завантаження ваших платежів…"], "Conectando ao banco de dados.": ["Connecting to the database.", "Підключення до бази даних."], "Idioma": ["Language", "Мова"]};
+const MTR = {"Boleto": ["Bank slip (boleto)", "Квитанція (boleto)"], "PIX": ["PIX", "PIX"], "Transferência": ["Bank transfer", "Банківський переказ"], "Cartão de crédito": ["Credit card", "Кредитна картка"], "Débito automático": ["Direct debit", "Автосписання"], "Dinheiro": ["Cash", "Готівка"], "Outro": ["Other", "Інше"]};
+const L = i => LT[i][LI()];
+const P = t => LANG==="pt" ? t : ((PH[t]||[])[LI()-1] || t);
+const LM = m => !m ? m : (LANG==="pt" ? m : ((MTR[m]||[])[LI()-1] || m));
+const LOC = () => ({pt:"pt-BR", en:"en-GB", uk:"uk-UA"})[LANG];
+function applyStatic(){
+  document.documentElement.lang = LANG;
+  document.title = P("Contas em Dia");
+  document.querySelectorAll("[data-i18n]").forEach(el=>{ el.textContent = P(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-aria]").forEach(el=>{ el.setAttribute("aria-label", P(el.dataset.i18nAria)); });
+  document.querySelectorAll("#langsw button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.v===LANG)));
+}
+
+/* ---------- helpers ---------- */
+const $ = (s, r=document) => r.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2,"0");
+const now = new Date();
+const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+const ym = d => d.getFullYear()+"-"+pad(d.getMonth()+1);
+const isoDate = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const todayISO = isoDate(today);
+const curMonth = ym(today);
+function parseYM(k){ const [y,m] = k.split("-").map(Number); return {y, m}; }
+function addMonths(k, n){ const {y,m} = parseYM(k); const d = new Date(y, m-1+n, 1); return ym(d); }
+function diffMonths(a, b){ const A = parseYM(a), B = parseYM(b); return (B.y-A.y)*12 + (B.m-A.m); }
+function parseISO(s){ if(!s) return null; const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); }
+function daysBetween(a, b){ return Math.round((b - a) / 86400000); }
+const MONTHS_ = () => [L(0),L(1),L(2),L(3),L(4),L(5),L(6),L(7),L(8),L(9),L(10),L(11)];
+const MON_ = () => [L(12),L(13),L(14),L(15),L(16),L(17),L(18),L(19),L(20),L(21),L(22),L(23)];
+const monthLabel = k => { const {y,m} = parseYM(k); const n = MONTHS_()[m-1]; return n[0].toUpperCase()+n.slice(1)+L(24)+y; };
+const shortMonth = k => { const {y,m} = parseYM(k); return MON_()[m-1]+"/"+String(y).slice(2); };
+const fmtDate = d => d ? pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+d.getFullYear() : "—";
+const fmtISO = s => s ? fmtDate(parseISO(s)) : "—";
+const FREQ = {mensal:{n:1,get l(){return L(25)}},bimestral:{n:2,get l(){return L(26)}},trimestral:{n:3,get l(){return L(27)}},semestral:{n:6,get l(){return L(28)}},anual:{n:12,get l(){return L(29)}},unico:{n:0,get l(){return L(30)}}};
+const WEEKDAYS_ = () => [L(31),L(32),L(33),L(34),L(35),L(36),L(37)];
+const METHODS = ["Boleto","PIX","Transferência","Cartão de crédito","Débito automático","Dinheiro","Outro"];
+const CURRENCIES = ["BRL","EUR","USD","GBP","CHF"];
+let money = new Intl.NumberFormat(LOC(),{style:"currency",currency:"BRL"});
+const fmt = v => (v==null || v==="" || isNaN(v)) ? "—" : money.format(Number(v));
+const num = v => { if(v==null) return null; let t = String(v).trim().replace(/[\s'’]/g,""); if(!t) return null;
+  const c = t.lastIndexOf(","), d = t.lastIndexOf(".");
+  if(c>-1 && d>-1){ t = c>d ? t.replace(/\./g,"").replace(",",".") : t.replace(/,/g,""); }
+  else if(c>-1){ t = /^\d{1,3}(,\d{3})+$/.test(t) && LANG==="en" ? t.replace(/,/g,"") : t.replace(/\./g,"").replace(",","."); }
+  else if(d>-1 && /^\d{1,3}(\.\d{3})+$/.test(t) && LANG!=="en"){ t = t.replace(/\./g,""); }
+  const n = Number(t); return isNaN(n) ? null : n; };
+const numInput = v => v==null ? "" : (LANG==="en" ? String(v) : String(v).replace(".",","));
+const initials = s => (s||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+
+/* ---------- state ---------- */
+const S = {
+  suppliers:new Map(), payments:new Map(), entries:new Map(), settings:{currency:"BRL"},
+  loaded:{s:false,p:false,e:false}, db:null, dl:null, canWrite:true, offline:false,
+  view:"painel", month:curMonth, year:today.getFullYear(),
+  filter:{status:"all", supplier:"", q:""}, supFilter:"", confirmWipe:false
+};
+
+/* ---------- domain ---------- */
+function occursIn(p, k){
+  if(!p.startMonth) return false;
+  const d = diffMonths(p.startMonth, k);
+  if(d < 0) return false;
+  if(p.endMonth && diffMonths(p.endMonth, k) > 0) return false;
+  const f = FREQ[p.frequency] || FREQ.mensal;
+  if(f.n === 0) return d === 0;
+  return d % f.n === 0;
+}
+function dueDateOf(p, k){
+  const {y,m} = parseYM(k);
+  const last = new Date(y, m, 0).getDate();
+  return new Date(y, m-1, Math.min(Math.max(1, Number(p.dueDay)||1), last));
+}
+function stateOf(o){
+  const e = o.entry;
+  if(e && e.paidDate) return "paid";
+  if(e && e.skipped) return "skipped";
+  const d = daysBetween(today, o.due);
+  if(d < 0) return "overdue";
+  if(d <= 7) return "soon";
+  return "open";
+}
+function makeOcc(p, k){
+  const key = p.id+"_"+k;
+  const entry = S.entries.get(key) || null;
+  const due = dueDateOf(p, k);
+  const amount = entry && entry.amount!=null ? entry.amount : p.amount;
+  const o = {key, p, s:S.suppliers.get(p.supplierId), month:k, due, amount, entry, received:!!(entry && entry.receivedDate)};
+  o.state = stateOf(o);
+  o.days = daysBetween(today, o.due);
+  return o;
+}
+function monthOccs(k){
+  const out = [];
+  for(const p of S.payments.values()) if(occursIn(p,k)) out.push(makeOcc(p,k));
+  return out.sort((a,b)=>a.due-b.due || supName(a).localeCompare(supName(b)));
+}
+function openUntil(limitDate){
+  /* every unpaid, not skipped occurrence due on or before limitDate (looks back up to 36 months) */
+  const out = []; const endK = ym(limitDate); const floor = addMonths(curMonth, -36);
+  for(const p of S.payments.values()){
+    if(!p.startMonth) continue;
+    let k = diffMonths(floor, p.startMonth) > 0 ? p.startMonth : floor;
+    for(; diffMonths(k, endK) >= 0; k = addMonths(k,1)){
+      if(!occursIn(p,k)) continue;
+      const o = makeOcc(p,k);
+      if(o.state!=="paid" && o.state!=="skipped" && o.due <= limitDate) out.push(o);
+    }
+  }
+  return out.sort((a,b)=>a.due-b.due);
+}
+function receivedUnpaid(){
+  const out = [];
+  for(const e of S.entries.values()){
+    if(!e.receivedDate || e.paidDate || e.skipped) continue;
+    const p = S.payments.get(e.paymentId); if(!p) continue;
+    out.push(makeOcc(p, e.month));
+  }
+  return out.sort((a,b)=>a.due-b.due);
+}
+const supName = o => (o.s && o.s.name) || L(38);
+const paidAmountOf = o => o.entry && o.entry.paidAmount!=null ? o.entry.paidAmount : o.amount;
+function stateChip(o){
+  const d = o.days;
+  const map = {
+    paid:["paid",L(39)+(o.entry&&o.entry.paidDate?L(40)+fmtISO(o.entry.paidDate).slice(0,5):"")],
+    skipped:["skipped",L(41)],
+    overdue:["overdue",L(42)+(-d)+(d===-1?L(43):L(44))],
+    soon:["soon", d===0?L(45):d===1?L(46):L(47)+d+L(48)],
+    open:["open",L(49)]
+  };
+  const [c,l] = map[o.state];
+  let h = '<span class="chip '+c+'">'+esc(l)+'</span>';
+  if(o.received && o.state!=="paid") h += L(50);
+  else if(o.state!=="paid" && o.state!=="skipped" && o.p.invoiceWeekday!=null && o.p.invoiceWeekday!=="" && !o.received && o.month===curMonth) h += L(51)+esc(WEEKDAYS_()[o.p.invoiceWeekday].slice(0,3))+'</span>';
+  return h;
+}
+
+/* ---------- toast ---------- */
+let toastT;
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(()=>{t.hidden = true;}, 2600); }
+
+/* ---------- writes ---------- */
+async function write(fn, okMsg){
+  if(!S.db){ toast(L(52)); return false; }
+  try { await fn(); if(okMsg) toast(okMsg); return true; }
+  catch(e){
+    if(e && e.code==="invalid_argument"){ S.canWrite = false; toast(L(53)); render(); }
+    else if(e && e.code==="quota_exceeded") toast(L(54));
+    else toast(L(55));
+    console.error(e); return false;
+  }
+}
+function entryBody(o, patch){
+  const base = o.entry ? Object.assign({}, o.entry) : {paymentId:o.p.id, month:o.month};
+  delete base.id;
+  const out = Object.assign(base, patch, {updatedAt:new Date().toISOString()});
+  if(o.p.example) out.example = true;
+  return out;
+}
+function occFromKey(key){
+  const i = key.lastIndexOf("_"); const p = S.payments.get(key.slice(0,i));
+  return p ? makeOcc(p, key.slice(i+1)) : null;
+}
+const normInv = v => String(v||"").trim().replace(/\s+/g,"").toUpperCase();
+const maskInv = v => { const t = String(v||"").trim(); return t.length<=3 ? "•••" : "•".repeat(Math.min(8,t.length-3))+t.slice(-3); };
+
+/* ---------- views ---------- */
+function rowHTML(o, opts={}){
+  const p = o.p;
+  const acts = [];
+  if(S.canWrite && o.state!=="paid" && o.state!=="skipped") acts.push('<button class="btn small pay" data-act="pay" data-key="'+esc(o.key)+L(56));
+  acts.push('<button class="btn small" data-act="occ" data-key="'+esc(o.key)+L(57));
+  const varNote = p.variable && !(o.entry && o.entry.amount!=null) ? L(58) : (o.entry && o.entry.invoiceNo ? '<small>Inv. '+esc(o.entry.invoiceNo)+'</small>' : '')+(o.state==="paid" && o.entry.apSentDate ? '<small>AP: '+esc(fmtISO(o.entry.apSentDate).slice(0,5))+'</small>' : '');
+  return '<div class="row '+o.state+'">'+
+    '<div class="date"><b>'+pad(o.due.getDate())+'/'+pad(o.due.getMonth()+1)+'</b><span>'+(opts.showMonth?esc(shortMonth(o.month)):esc([L(59),L(60),L(61),L(62),L(63),L(64),L(65)][o.due.getDay()]))+'</span></div>'+
+    '<div class="who"><a data-act="supplier" data-id="'+esc(p.supplierId)+'" href="#fornecedores">'+esc(supName(o))+'</a><div class="desc">'+esc(p.description||"")+'<span class="extra"> · '+esc((FREQ[p.frequency]||FREQ.mensal).l)+(p.method?' · '+esc(LM(p.method)):'')+(p.invoiceWeekday!=null&&p.invoiceWeekday!==''?L(66)+esc(WEEKDAYS_()[p.invoiceWeekday]):'')+'</span></div></div>'+
+    '<div class="amt">'+esc(fmt(o.state==="paid"?paidAmountOf(o):o.amount))+varNote+L(67)+pad(o.due.getDate())+'/'+pad(o.due.getMonth()+1)+(opts.showMonth&&o.month!==curMonth?'':' · '+[L(68),L(69),L(70),L(71),L(72),L(73),L(74)][o.due.getDay()])+'</small></div>'+
+    '<div class="st">'+stateChip(o)+'</div>'+
+    '<div class="acts">'+acts.join("")+'</div></div>';
+}
+function sum(list, f){ return list.reduce((a,o)=>a+(Number(f(o))||0),0); }
+
+function exampleBanner(){
+  const hasEx = [...S.suppliers.values(), ...S.payments.values()].some(x=>x.example);
+  if(!hasEx) return "";
+  if(S.confirmWipe) return L(75);
+  return L(76)+(S.canWrite?L(77):'')+'</div>';
+}
+
+function viewPainel(){
+  const overdue = openUntil(new Date(today.getTime()-86400000));
+  const in7 = new Date(today.getTime()+7*86400000);
+  const soon = openUntil(in7).filter(o=>o.state==="soon");
+  const recv = receivedUnpaid();
+  const mo = monthOccs(curMonth);
+  const paidM = mo.filter(o=>o.state==="paid");
+  const totalM = sum(mo.filter(o=>o.state!=="skipped"), o=>o.state==="paid"?paidAmountOf(o):o.amount);
+  const paidSum = sum(paidM, paidAmountOf);
+  const pct = totalM ? Math.min(100, Math.round(paidSum/totalM*100)) : 0;
+
+  const attention = [...overdue, ...soon];
+  const keys = new Set(attention.map(o=>o.key));
+  for(const o of recv) if(!keys.has(o.key)) attention.push(o);
+  attention.sort((a,b)=>a.due-b.due);
+
+  // per supplier open balance
+  const bySup = new Map();
+  for(const o of [...overdue, ...soon]){
+    const id = o.p.supplierId || "_"; const r = bySup.get(id) || {name:supName(o), id, n:0, total:0, late:0};
+    r.n++; r.total += Number(o.amount)||0; if(o.state==="overdue") r.late++; bySup.set(id, r);
+  }
+  const supRows = [...bySup.values()].sort((a,b)=>b.late-a.late || b.total-a.total);
+
+  if(!S.payments.size) return exampleBanner() + onboarding();
+
+  return exampleBanner()+
+  L(78)+esc(fmtDate(today))+L(79)+
+  '<div class="tiles">'+
+    L(80)+overdue.length+'</span><span class="sub num">'+esc(fmt(sum(overdue,o=>o.amount)))+'</span></button>'+
+    L(81)+soon.length+'</span><span class="sub num">'+esc(fmt(sum(soon,o=>o.amount)))+'</span></button>'+
+    L(82)+recv.length+'</span><span class="sub num">'+esc(fmt(sum(recv,o=>o.amount)))+'</span></button>'+
+    L(83)+esc(MONTHS_()[today.getMonth()])+'</span><span class="big">'+paidM.length+L(84)+mo.filter(o=>o.state!=="skipped").length+'</span><span class="sub num">'+esc(fmt(paidSum))+L(85)+esc(fmt(totalM))+'</span><span class="progress" aria-hidden="true"><i style="width:'+pct+'%"></i></span></button>'+
+  '</div>'+
+  '<div class="two-col">'+
+    L(86)+attention.length+L(87)+
+      (attention.length ? '<div class="rows">'+attention.map(o=>rowHTML(o,{showMonth:true})).join("")+'</div>'
+        : L(88))+
+    '</section>'+
+    L(89)+
+      (supRows.length ? L(90)+
+        supRows.map(r=>'<tr><td><button class="linkish" data-act="supplier" data-id="'+esc(r.id)+'" type="button">'+esc(r.name)+'</button>'+(r.late?' <span class="chip overdue">'+r.late+L(91):'')+'</td><td class="r num">'+r.n+'</td><td class="r num">'+esc(fmt(r.total))+'</td></tr>').join("")+
+        '</tbody></table></div>' : L(92))+
+    '</section>'+
+    weekPanel()+'</div>'+
+  '</div>';
+}
+
+function weekPanel(){
+  /* which invoices should arrive on each weekday, current month's occurrence not yet received */
+  const wd = today.getDay();
+  const ps = [...S.payments.values()].filter(p=>p.invoiceWeekday!=null && p.invoiceWeekday!=="" && occursIn(p, curMonth));
+  if(!ps.length) return L(93);
+  const order = [1,2,3,4,5,6,0];
+  const rows = order.map(d=>{
+    const list = ps.filter(p=>Number(p.invoiceWeekday)===d);
+    if(!list.length) return "";
+    return '<tr'+(d===wd?' style="background:var(--accent-soft)"':'')+'><td style="white-space:nowrap"><b>'+esc(WEEKDAYS_()[d][0].toUpperCase()+WEEKDAYS_()[d].slice(1))+'</b>'+(d===wd?L(94):'')+'</td><td>'+list.map(p=>{ const o = makeOcc(p, curMonth);
+      const st = o.state==="paid" ? L(95) : o.received ? L(96) : L(97);
+      return '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:2px 0"><button class="linkish" data-act="occ" data-key="'+esc(o.key)+'" type="button" style="font-weight:500">'+esc(supName(o))+'</button>'+st+'</div>'; }).join("")+'</td></tr>';
+  }).join("");
+  return L(98)+esc(MONTHS_()[today.getMonth()])+'</span></div><div class="tscroll"><table><tbody>'+rows+'</tbody></table></div></section>';
+}
+
+function onboarding(){
+  return '<section class="panel"><div class="empty" style="padding:40px 16px">'+
+    L(99)+
+    L(100)+
+    (S.canWrite?L(101):'')+
+  '</div></section>';
+}
+
+function viewMes(){
+  const k = S.month;
+  let list = monthOccs(k);
+  const all = list;
+  const f = S.filter;
+  if(f.supplier) list = list.filter(o=>o.p.supplierId===f.supplier);
+  if(f.q){ const q = f.q.toLowerCase(); list = list.filter(o=>(supName(o)+" "+(o.p.description||"")+" "+((o.entry&&o.entry.invoiceNo)||"")).toLowerCase().includes(q)); }
+  const counts = {all:list.length, unpaid:list.filter(o=>["overdue","soon","open"].includes(o.state)).length, overdue:list.filter(o=>o.state==="overdue").length, received:list.filter(o=>o.received&&o.state!=="paid").length, paid:list.filter(o=>o.state==="paid").length};
+  if(f.status==="unpaid") list = list.filter(o=>["overdue","soon","open"].includes(o.state));
+  else if(f.status==="overdue") list = list.filter(o=>o.state==="overdue");
+  else if(f.status==="received") list = list.filter(o=>o.received && o.state!=="paid");
+  else if(f.status==="paid") list = list.filter(o=>o.state==="paid");
+
+  const active = all.filter(o=>o.state!=="skipped");
+  const prev = sum(active, o=>o.state==="paid"?paidAmountOf(o):o.amount);
+  const paid = sum(active.filter(o=>o.state==="paid"), paidAmountOf);
+  const late = sum(active.filter(o=>o.state==="overdue"), o=>o.amount);
+  const sups = [...S.suppliers.values()].sort((a,b)=>a.name.localeCompare(b.name));
+  const segBtn = (v,l,c) => '<button type="button" data-act="fstatus" data-v="'+v+'" aria-pressed="'+(f.status===v)+'">'+l+' <span class="num">'+c+'</span></button>';
+
+  return L(102)+esc(monthLabel(k))+'</h2></div>'+
+    L(103)+esc(monthLabel(k))+L(104)+
+    (k!==curMonth?L(105):'')+
+    L(106)+
+  L(107)+esc(fmt(prev))+L(108)+esc(fmt(paid))+L(109)+esc(fmt(prev-paid))+L(110)+esc(fmt(late))+'</b></div></div>'+
+  L(111)+segBtn("all",L(112),counts.all)+segBtn("unpaid",L(113),counts.unpaid)+segBtn("overdue",L(114),counts.overdue)+segBtn("received",L(115),counts.received)+segBtn("paid",L(116),counts.paid)+'</div>'+
+    L(117)+sups.map(s=>'<option value="'+esc(s.id)+'"'+(f.supplier===s.id?' selected':'')+'>'+esc(s.name)+'</option>').join("")+'</select>'+
+    L(118)+esc(f.q)+'" style="flex:1;min-width:180px"></div>'+
+  '<section class="panel">'+(list.length?'<div class="rows">'+list.map(o=>rowHTML(o)).join("")+'</div>':
+    L(119)+(all.length?L(120):L(121))+'</div>')+'</section>';
+}
+
+function viewGrade(){
+  const y = S.year;
+  const months = Array.from({length:12},(_,i)=>y+"-"+pad(i+1));
+  const pays = [...S.payments.values()].filter(p=>months.some(k=>occursIn(p,k)));
+  const groups = new Map();
+  for(const p of pays){ const id = p.supplierId||"_"; if(!groups.has(id)) groups.set(id, []); groups.get(id).push(p); }
+  const gl = [...groups.entries()].sort((a,b)=>((S.suppliers.get(a[0])||{}).name||"").localeCompare((S.suppliers.get(b[0])||{}).name||""));
+  let body = "";
+  const totals = months.map(()=>({prev:0, paid:0}));
+  for(const [sid, ps] of gl){
+    const s = S.suppliers.get(sid);
+    body += '<tr class="group"><td class="label" colspan="13">'+esc(s?s.name:L(122))+'</td></tr>';
+    for(const p of ps.sort((a,b)=>(a.description||"").localeCompare(b.description||""))){
+      body += '<tr><td class="label"><button class="linkish" data-act="edit-payment" data-id="'+esc(p.id)+'" type="button">'+esc(p.description||L(123))+'</button><div class="num" style="color:var(--muted);font-size:12px">'+esc(fmt(p.amount))+L(124)+esc(p.dueDay)+'</div></td>';
+      months.forEach((k,i)=>{
+        if(!occursIn(p,k)){ body += '<td class="cell'+(k===curMonth?' cur':'')+'"></td>'; return; }
+        const o = makeOcc(p,k);
+        if(o.state!=="skipped"){ totals[i].prev += Number(o.state==="paid"?paidAmountOf(o):o.amount)||0; if(o.state==="paid") totals[i].paid += Number(paidAmountOf(o))||0; }
+        const lab = {paid:L(125),overdue:L(126),soon:L(127),open:L(128),skipped:L(129)}[o.state];
+        body += '<td class="cell'+(k===curMonth?' cur':'')+'"><button class="cellbtn '+o.state+'" data-act="occ" data-key="'+esc(o.key)+'" type="button" title="'+esc(supName(o)+" · "+monthLabel(k))+'"><small>'+lab+(o.received&&o.state!=="paid"?" ●":"")+'</small>'+esc(compact(o.state==="paid"?paidAmountOf(o):o.amount))+'</button></td>';
+      });
+      body += '</tr>';
+    }
+  }
+  const foot = L(130)+totals.map((t,i)=>'<td class="cell num'+(months[i]===curMonth?' cur':'')+'" style="font-size:12px">'+esc(compact(t.prev))+'</td>').join("")+'</tr>'+
+    L(131)+totals.map((t,i)=>'<td class="cell num'+(months[i]===curMonth?' cur':'')+'" style="font-size:12px;color:var(--green)">'+esc(compact(t.paid))+'</td>').join("")+'</tr>';
+  return L(132)+
+    L(133)+y+L(134)+
+    L(135)+
+    '<section class="panel grade-panel">'+(pays.length?L(136)+months.map(k=>'<th class="m'+(k===curMonth?' cur':'')+'">'+esc(MON_()[parseYM(k).m-1])+'</th>').join("")+'</tr></thead><tbody>'+body+foot+'</tbody></table></div>'+gradeMobile(gl, months)
+      :L(137)+y+L(138))+'</section>';
+}
+function gradeMobile(gl, months){
+  let h = '<div class="only-mob gm">';
+  for(const [sid, ps] of gl){
+    const s = S.suppliers.get(sid);
+    for(const p of ps){
+      h += '<div class="gm-item"><div class="gm-head"><div style="min-width:0"><b>'+esc(s?s.name:L(139))+'</b><span>'+esc(p.description||"")+' · '+esc(fmt(p.amount))+'</span></div><button class="btn small" data-act="edit-payment" data-id="'+esc(p.id)+'" type="button">'+(S.canWrite?L(140):L(141))+'</button></div><div class="gm-cells">';
+      months.forEach(k=>{
+        const mon = MON_()[parseYM(k).m-1];
+        if(!occursIn(p,k)){ h += '<div class="gm-cell none'+(k===curMonth?' cur':'')+'"><small>'+mon+'</small>–</div>'; return; }
+        const o = makeOcc(p,k);
+        h += '<button class="gm-cell cellbtn '+o.state+(k===curMonth?' cur':'')+'" data-act="occ" data-key="'+esc(o.key)+'" type="button" aria-label="'+esc(monthLabel(k))+'"><small>'+mon+(o.received&&o.state!=="paid"?" ●":"")+'</small>'+esc(compact(o.state==="paid"?paidAmountOf(o):o.amount))+'</button>';
+      });
+      h += '</div></div>';
+    }
+  }
+  return h + '</div>';
+}
+function compact(v){ if(v==null||isNaN(v)) return "—"; const n = Number(v);
+  return n>=10000 ? (n/1000).toLocaleString(LOC(),{maximumFractionDigits:1})+"k" : n.toLocaleString(LOC(),{minimumFractionDigits:0,maximumFractionDigits:2}); }
+
+function viewContas(){
+  const sups = [...S.suppliers.values()];
+  let list = [...S.payments.values()];
+  if(S.supFilter) list = list.filter(p=>p.supplierId===S.supFilter);
+  list.sort((a,b)=>((S.suppliers.get(a.supplierId)||{}).name||"").localeCompare((S.suppliers.get(b.supplierId)||{}).name||"") || (a.description||"").localeCompare(b.description||""));
+  const ended = p => p.endMonth && diffMonths(p.endMonth, curMonth) > 0;
+  const monthly = sum(list.filter(p=>!ended(p)), p=>{ const f = FREQ[p.frequency]||FREQ.mensal; return f.n ? (Number(p.amount)||0)/f.n : 0; });
+  return L(142)+esc(fmt(monthly))+'</b></p></div>'+
+    L(143)+sups.sort((a,b)=>a.name.localeCompare(b.name)).map(s=>'<option value="'+esc(s.id)+'"'+(S.supFilter===s.id?' selected':'')+'>'+esc(s.name)+'</option>').join("")+'</select>'+
+    (S.canWrite?L(144):'')+'</div></div>'+
+    '<section class="panel contas-panel">'+(list.length?L(145)+
+      list.map(p=>{ const s = S.suppliers.get(p.supplierId); const f = FREQ[p.frequency]||FREQ.mensal; const end = ended(p);
+        return '<tr class="'+(end?'inactive':'')+'"><td>'+esc(s?s.name:"—")+(p.example?L(146):'')+'</td><td>'+esc(p.description||"")+'</td><td class="r num">'+esc(fmt(p.amount))+(p.variable?L(147):'')+'</td><td>'+esc(f.l)+'</td><td class="num">'+esc(p.dueDay)+'</td><td>'+esc(p.invoiceWeekday!=null&&p.invoiceWeekday!==''?WEEKDAYS_()[p.invoiceWeekday]:'—')+'</td><td class="num" style="white-space:nowrap">'+esc(shortMonth(p.startMonth))+' → '+esc(p.endMonth?shortMonth(p.endMonth):(f.n===0?shortMonth(p.startMonth):L(148)))+'</td><td>'+esc(LM(p.method)||"—")+'</td><td>'+(end?L(149):L(150))+'</td><td class="r"><button class="btn small" data-act="edit-payment" data-id="'+esc(p.id)+'" type="button">'+(S.canWrite?L(151):L(152))+'</button></td></tr>'; }).join("")+
+      '</tbody></table></div>'+
+      '<div class="only-mob mcards">'+list.map(p=>{ const s = S.suppliers.get(p.supplierId); const f = FREQ[p.frequency]||FREQ.mensal; const end = ended(p);
+        return '<button class="mcard'+(end?' inactive':'')+'" data-act="edit-payment" data-id="'+esc(p.id)+'" type="button"><div class="mc-top"><b>'+esc(s?s.name:"—")+'</b><span class="num">'+esc(fmt(p.amount))+'</span></div><div class="mc-sub">'+esc(p.description||"")+(p.variable?L(153):'')+'</div>'+
+          '<div class="mc-meta"><span>'+esc(f.l)+L(154)+esc(p.dueDay)+'</span>'+(p.invoiceWeekday!=null&&p.invoiceWeekday!==''?L(155)+esc(WEEKDAYS_()[p.invoiceWeekday])+'</span>':'')+(p.method?'<span>'+esc(LM(p.method))+'</span>':'')+'</div>'+
+          '<div class="mc-foot">'+(end?L(156):L(157))+(p.example?L(158):'')+'<span class="mc-go">'+(S.canWrite?L(159):L(160))+'</span></div></button>'; }).join("")+'</div>'
+      :L(161))+'</section>';
+}
+
+function viewFornecedores(){
+  const sups = [...S.suppliers.values()].sort((a,b)=>a.name.localeCompare(b.name));
+  const overdue = openUntil(new Date(today.getTime()-86400000));
+  return L(162)+sups.length+L(163)+
+    (S.canWrite?L(164):'')+'</div>'+
+    (sups.length?'<div class="cards">'+sups.map(s=>{
+      const ps = [...S.payments.values()].filter(p=>p.supplierId===s.id);
+      const act = ps.filter(p=>!(p.endMonth && diffMonths(p.endMonth,curMonth)>0));
+      const monthly = sum(act, p=>{ const f = FREQ[p.frequency]||FREQ.mensal; return f.n ? (Number(p.amount)||0)/f.n : 0; });
+      const late = overdue.filter(o=>o.p.supplierId===s.id);
+      return '<article class="card"><div class="top"><div style="display:flex;gap:10px;min-width:0"><div class="avatar">'+esc(initials(s.name))+'</div><div style="min-width:0"><h3><button class="linkish" data-act="supplier" data-id="'+esc(s.id)+'" type="button">'+esc(s.name)+'</button></h3><div class="meta">'+esc(s.category||L(165))+(s.example?L(166):'')+'</div></div></div>'+
+        (late.length?'<span class="chip overdue">'+late.length+L(167):L(168))+'</div>'+
+        '<div class="meta">'+(s.contact?'<span>'+esc(s.contact)+'</span>':'')+(s.taxId?L(169)+esc(s.taxId)+'</span>':'')+'</div>'+
+        '<div class="stats"><div><b>'+act.length+L(170)+esc(fmt(monthly))+L(171)+(late.length?'<div><b style="color:var(--red)">'+esc(fmt(sum(late,o=>o.amount)))+L(172):'')+'</div></article>';
+    }).join("")+'</div>':L(173));
+}
+
+function footer(){
+  return L(174)+(S.canWrite?'':L(175))+(S.offline?L(176):'')+'</span>'+
+    (S.remote?'<button class="btn small ghost" data-act="logout" type="button">'+esc(T3("Sair","Sign out","Вийти"))+'</button>':'')+L(177)+(S.canWrite?'':' disabled')+'>'+CURRENCIES.map(c=>'<option'+(S.settings.currency===c?' selected':'')+'>'+c+'</option>').join("")+'</select></label></footer>';
+}
+
+function render(){
+  applyStatic();
+  const v = S.view;
+  document.querySelectorAll("#tabs a, #bottomnav a").forEach(a=>a.setAttribute("aria-current", a.dataset.view===v?"page":"false"));
+  const ready = S.loaded.s && S.loaded.p && S.loaded.e;
+  const main = $("#main");
+  const ae = document.activeElement; const focusId = ae && ae.id && main.contains(ae) ? ae.id : null; const selStart = focusId && ae.selectionStart;
+  if(S.needLogin){ $("#btn-new-payment").hidden = $("#btn-new-supplier").hidden = $("#fab").hidden = true; main.innerHTML = loginHTML(); const k = $("#login-key"); if(k) k.focus(); return; }
+  if(!S.db){
+    main.innerHTML = '<section class="panel"><div class="empty"><strong>'+(S.dbChecked?L(178):L(179))+'</strong>'+(S.dbChecked?L(180):L(181))+'</div></section>';
+    return;
+  }
+  if(!ready && !S.offline){ main.innerHTML = L(182); return; }
+  const html = {painel:viewPainel, mes:viewMes, grade:viewGrade, contas:viewContas, fornecedores:viewFornecedores}[v]();
+  main.innerHTML = (S.offline?L(183):'') + html + footer();
+  const overdueN = openUntil(new Date(today.getTime()-86400000)).length;
+  const badge = $("#tab-overdue"); badge.hidden = !overdueN; badge.textContent = overdueN;
+  const bb = $("#bn-overdue"); bb.hidden = !overdueN; bb.textContent = overdueN; $("#fab").hidden = !S.canWrite;
+  $("#btn-new-payment").hidden = $("#btn-new-supplier").hidden = !S.canWrite;
+  if(focusId){ const el = document.getElementById(focusId); if(el){ el.focus(); try{ if(selStart!=null) el.setSelectionRange(selStart, selStart); }catch(_){} } }
+}
+
+/* ---------- modals ---------- */
+function openModal(html, onMount){
+  const root = $("#modal-root");
+  root.innerHTML = '<div class="overlay" data-overlay><div class="modal" role="dialog" aria-modal="true">'+html+'</div></div>';
+  const first = root.querySelector("input,select,textarea,button.btn"); if(first) first.focus();
+  if(onMount) onMount(root.querySelector(".modal"));
+}
+function closeModal(){ $("#modal-root").innerHTML = ""; }
+document.addEventListener("keydown", e=>{ if(e.key==="Escape" && $("#modal-root").innerHTML) closeModal(); });
+
+function supplierForm(s){
+  const isNew = !s; s = s || {};
+  openModal(
+    '<form id="form-sup"><div class="modal-head"><div><h3>'+(isNew?L(184):L(185))+L(186)+
+    '<div class="modal-body"><div class="fgrid">'+
+      L(187)+esc(s.name)+L(188)+
+      L(189)+esc(s.category)+L(190)+[...new Set([...S.suppliers.values()].map(x=>x.category).filter(Boolean))].map(c=>'<option value="'+esc(c)+'">').join("")+'</datalist></div>'+
+      L(191)+esc(s.taxId)+'"></div>'+
+      L(192)+esc(s.contact)+L(193)+
+      L(194)+esc(s.payInfo)+L(195)+
+      L(196)+esc(s.notes)+'</textarea></div>'+
+    '</div><div id="sup-confirm"></div></div>'+
+    '<div class="modal-foot">'+(isNew||!S.canWrite?'':'<span class="left"><button class="btn danger" data-act="del-supplier" data-id="'+esc(s.id)+L(197))+
+      L(198)+(S.canWrite?L(199):'')+'</div></form>',
+    m=>{ m.querySelector("#form-sup").addEventListener("submit", async ev=>{ ev.preventDefault();
+      const body = {name:$("#s-name").value.trim(), category:$("#s-cat").value.trim(), taxId:$("#s-tax").value.trim(), contact:$("#s-contact").value.trim(), payInfo:$("#s-bank").value.trim(), notes:$("#s-notes").value.trim(), updatedAt:new Date().toISOString()};
+      if(!body.name) return;
+      if(s.example) body.example = true;
+      const ref = isNew ? S.db.collection("suppliers").doc() : S.db.collection("suppliers").doc(s.id);
+      if(await write(()=>ref.set(body), isNew?L(200):L(201))){
+        closeModal();
+        if(S.afterSupplier){ const cb = S.afterSupplier; S.afterSupplier = null; cb(ref.id); }
+      }
+    }); });
+}
+
+function paymentForm(p, presetSupplier){
+  const isNew = !p; p = p || {frequency:"mensal", dueDay:10, startMonth:curMonth, supplierId:presetSupplier||""};
+  const sups = [...S.suppliers.values()].sort((a,b)=>a.name.localeCompare(b.name));
+  const ro = S.canWrite ? "" : " disabled";
+  openModal(
+    '<form id="form-pay"><div class="modal-head"><div><h3>'+(isNew?L(202):L(203))+L(204)+
+    '<div class="modal-body"><fieldset style="border:0;padding:0;margin:0;display:grid;gap:12px"'+ro+'><div class="fgrid">'+
+      L(205)+sups.map(s=>'<option value="'+esc(s.id)+'"'+(p.supplierId===s.id?' selected':'')+'>'+esc(s.name)+'</option>').join("")+'</select>'+(S.canWrite?L(206):'')+'</div></div>'+
+      L(207)+esc(p.description)+L(208)+
+      L(209)+esc(S.settings.currency)+')</label><input id="p-amt" inputmode="decimal" value="'+esc(numInput(p.amount))+'" placeholder="0,00"></div>'+
+      L(210)+Object.entries(FREQ).map(([k,f])=>'<option value="'+k+'"'+(p.frequency===k?' selected':'')+'>'+f.l+'</option>').join("")+'</select></div>'+
+      L(211)+esc(p.dueDay)+L(212)+
+      L(213)+WEEKDAYS_().map((w,i)=>'<option value="'+i+'"'+(String(p.invoiceWeekday)===String(i)?' selected':'')+'>'+w[0].toUpperCase()+w.slice(1)+'</option>').join("")+'</select></div>'+
+      L(214)+METHODS.map(m=>'<option value="'+esc(m)+'"'+(p.method===m?' selected':'')+'>'+esc(LM(m))+'</option>').join("")+'</select></div>'+
+      L(215)+esc(p.startMonth)+'"></div>'+
+      L(216)+esc(p.endMonth||"")+L(217)+
+      '<label class="check f full" for="p-var"><input id="p-var" type="checkbox"'+(p.variable?' checked':'')+L(218)+
+      L(219)+esc(p.notes)+'</textarea></div>'+
+    '</div></fieldset><div id="pay-confirm"></div></div>'+
+    '<div class="modal-foot">'+(isNew||!S.canWrite?'':'<span class="left"><button class="btn danger" data-act="del-payment" data-id="'+esc(p.id)+L(220))+
+      '<button class="btn" data-act="close" type="button">'+(S.canWrite?L(221):L(222))+'</button>'+(S.canWrite?L(223):'')+'</div></form>',
+    m=>{ m.querySelector("#form-pay").addEventListener("submit", async ev=>{ ev.preventDefault();
+      const body = {supplierId:$("#p-sup").value, description:$("#p-desc").value.trim(), amount:num($("#p-amt").value), frequency:$("#p-freq").value,
+        dueDay:Math.min(31,Math.max(1,parseInt($("#p-day").value,10)||1)), method:$("#p-method").value, invoiceWeekday:$("#p-wd").value===""?null:Number($("#p-wd").value), startMonth:$("#p-start").value, endMonth:$("#p-end").value||null,
+        variable:$("#p-var").checked, notes:$("#p-notes").value.trim(), updatedAt:new Date().toISOString()};
+      if(!body.supplierId || !body.description || !body.startMonth){ toast(L(224)); return; }
+      if(body.endMonth && diffMonths(body.startMonth, body.endMonth) < 0){ toast(L(225)); return; }
+      if(p.example) body.example = true;
+      const ref = isNew ? S.db.collection("payments").doc() : S.db.collection("payments").doc(p.id);
+      if(await write(()=>ref.set(body), isNew?L(226):L(227))) closeModal();
+    }); });
+}
+
+function occModal(key){
+  const o = occFromKey(key); if(!o) return;
+  const p = o.p, k = o.month, e = o.entry || {};
+  const paid = o.state==="paid";
+  const ro = S.canWrite ? "" : " disabled";
+  const sup = S.suppliers.get(p.supplierId);
+  openModal(
+    '<form id="form-occ"><div class="modal-head"><div><span class="eyebrow">'+esc(monthLabel(k))+'</span><h3>'+esc(supName(o))+'</h3><p>'+esc(p.description||"")+L(228)+
+    '<div class="modal-body">'+
+      L(229)+esc(fmtDate(o.due))+L(230)+esc(fmt(p.amount))+L(231)+esc(p.invoiceWeekday!=null&&p.invoiceWeekday!==""?WEEKDAYS_()[p.invoiceWeekday]:"—")+L(232)+stateChip(o)+'</div></div>'+
+      (paid?L(233)+esc(fmtISO(e.paidDate))+L(234)+esc(fmt(e.paidAmount))+L(235)+esc(e.invoiceNo||"—")+L(236)+esc(fmtISO(e.apSentDate))+'</b></div></div>':'')+
+      (sup&&sup.payInfo?L(237)+esc(sup.payInfo)+'</div></div>':'')+
+      '<fieldset style="border:0;padding:0;margin:0"'+ro+'><div class="fgrid">'+
+      L(238)+esc(numInput(e.amount!=null?e.amount:""))+'" placeholder="'+esc(numInput(p.amount))+L(239)+
+      L(240)+esc(e.invoiceNo)+'"'+(paid?' readonly':'')+'><span class="hint">'+(paid?L(241):L(242))+'</span></div>'+
+      L(243)+todayISO+'" value="'+esc(e.receivedDate||"")+'"></div>'+
+      L(244)+METHODS.map(m=>'<option value="'+esc(m)+'"'+((e.method||p.method)===m?' selected':'')+'>'+esc(LM(m))+'</option>').join("")+'</select></div>'+
+      L(245)+esc(e.notes)+'</textarea></div>'+
+      (paid?'':'<label class="check f full" for="o-skip"><input id="o-skip" type="checkbox"'+(e.skipped?' checked':'')+L(246))+
+      '</div></fieldset><div id="unpay-confirm"></div></div>'+
+    '<div class="modal-foot"><span class="left">'+
+      (S.canWrite&&!paid&&o.state!=="skipped"?'<button class="btn pay" data-act="pay" data-key="'+esc(o.key)+L(247):'')+
+      (S.canWrite&&paid?'<button class="btn danger" data-act="unpay" data-key="'+esc(o.key)+L(248):'')+
+      '<button class="btn" data-act="edit-payment" data-id="'+esc(p.id)+L(249)+
+      '<button class="btn" data-act="close" type="button">'+(S.canWrite?L(250):L(251))+'</button>'+(S.canWrite?L(252):'')+'</div></form>',
+    m=>{
+      m.querySelector("#form-occ").addEventListener("submit", async ev=>{ ev.preventDefault();
+        const c = {amount:num($("#o-amt").value), receivedDate:$("#o-recv").value||null, method:$("#o-method").value, notes:$("#o-notes").value.trim()};
+        if(!paid){ c.invoiceNo = $("#o-inv").value.trim(); c.skipped = $("#o-skip").checked; }
+        if(await write(()=>S.db.collection("entries").doc(o.key).set(entryBody(o, c)), L(253))) closeModal(); });
+    });
+}
+
+/* Protected payment: the invoice number must be pasted and the AP send date given before the box can be ticked */
+function payModal(key){
+  const o = occFromKey(key); if(!o || !S.canWrite) return;
+  const e = o.entry || {}; const p = o.p;
+  const reg = (e.invoiceNo||"").trim();
+  openModal(
+    L(254)+esc(monthLabel(o.month))+'</span><h3>'+esc(supName(o))+'</h3><p>'+esc(p.description||"")+L(255)+esc(fmtDate(o.due))+' · <span class="num">'+esc(fmt(o.amount))+L(256)+
+    '<div class="modal-body">'+
+      L(257)+
+      '<div class="fgrid">'+
+        L(258)+
+          '<span class="hint">'+(reg?L(259)+esc(reg.slice(-3))+'</b>).':L(260))+'</span></div>'+
+        L(261)+todayISO+'"></div>'+
+        L(262)+todayISO+'" value="'+todayISO+'"></div>'+
+        L(263)+esc(numInput(o.amount))+'"></div>'+
+        L(264)+METHODS.map(m=>'<option value="'+esc(m)+'"'+((e.method||p.method)===m?' selected':'')+'>'+esc(LM(m))+'</option>').join("")+'</select></div>'+
+      '</div>'+
+      '<ul class="reqs" id="pc-reqs"></ul>'+
+      L(265)+
+    '</div>'+
+    L(266),
+    m=>{
+      const inv = $("#pc-inv"), ap = $("#pc-ap"), ok = $("#pc-ok"), sub = $("#pc-submit"), reqs = $("#pc-reqs");
+      let pasted = false;
+      inv.addEventListener("paste", ()=>{ pasted = true; });
+      const check = () => {
+        const v = inv.value.trim();
+        const invOk = !!v && (!reg || normInv(v)===normInv(reg));
+        const apOk = !!ap.value && ap.value <= todayISO && (!e.receivedDate || ap.value >= e.receivedDate);
+        const items = [
+          [invOk, !v ? L(267) : (reg && !invOk ? L(268) : L(269)+(pasted?L(270):""))],
+          [apOk, !ap.value ? L(271) : (ap.value>todayISO ? L(272) : (e.receivedDate && ap.value<e.receivedDate ? L(273)+fmtISO(e.receivedDate)+")" : L(274)+fmtISO(ap.value)))]
+        ];
+        reqs.innerHTML = items.map(([g,t])=>'<li class="'+(g?'ok':'bad')+'">'+esc(t)+'</li>').join("");
+        const ready = invOk && apOk;
+        ok.disabled = !ready; if(!ready) ok.checked = false;
+        ok.closest(".paybox").classList.toggle("ready", ready);
+        sub.disabled = !(ready && ok.checked);
+      };
+      ["input","change"].forEach(t=>{ inv.addEventListener(t, check); ap.addEventListener(t, check); ok.addEventListener(t, check); });
+      check();
+      m.querySelector("#form-paycheck").addEventListener("submit", async ev=>{ ev.preventDefault(); check(); if(sub.disabled) return;
+        const amt = num($("#pc-amt").value);
+        const body = entryBody(o, {invoiceNo:reg||inv.value.trim(), apSentDate:ap.value, paidDate:$("#pc-paid").value||todayISO, paidAmount:amt!=null?amt:o.amount, method:$("#pc-method").value, skipped:false, receivedDate:e.receivedDate||null});
+        sub.disabled = true;
+        if(await write(()=>S.db.collection("entries").doc(o.key).set(body), L(275)+supName(o)+" · "+shortMonth(o.month))) closeModal(); else sub.disabled = false;
+      });
+    });
+}
+
+function supplierDetail(id){
+  const s = S.suppliers.get(id); if(!s){ S.view = "fornecedores"; location.hash = "fornecedores"; return; }
+  const ps = [...S.payments.values()].filter(p=>p.supplierId===id);
+  const months = Array.from({length:12},(_,i)=>addMonths(curMonth, i-11));
+  const strip = ps.map(p=>'<div style="display:grid;gap:4px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13.5px"><b>'+esc(p.description)+'</b><span class="num">'+esc(fmt(p.amount))+' · '+esc((FREQ[p.frequency]||FREQ.mensal).l.toLowerCase())+'</span></div><div class="history">'+
+    months.map(k=>{ if(!occursIn(p,k)) return '<div class="h" title="'+esc(monthLabel(k))+': sem cobrança"></div>'; const o = makeOcc(p,k); return '<div class="h '+o.state+'" title="'+esc(monthLabel(k)+": "+({paid:L(276),overdue:L(277),soon:L(278),open:L(279),skipped:L(280)}[o.state]))+'"></div>'; }).join("")+
+    '</div></div>').join("");
+  openModal('<div class="modal-head"><div style="display:flex;gap:12px"><div class="avatar">'+esc(initials(s.name))+'</div><div><h3>'+esc(s.name)+'</h3><p>'+esc(s.category||L(281))+L(282)+
+    L(283)+esc(s.contact||"—")+L(284)+esc(s.taxId||"—")+L(285)+esc(s.payInfo||"—")+'</b></div></div>'+
+    (s.notes?'<p style="margin:0;white-space:pre-wrap">'+esc(s.notes)+'</p>':'')+
+    L(286)+(ps.length?strip+'<div class="history-labels">'+months.map(k=>'<span>'+esc(MON_()[parseYM(k).m-1])+'</span>').join("")+'</div>':L(287))+
+    '</div><div class="modal-foot"><span class="left">'+(S.canWrite?'<button class="btn" data-act="edit-supplier" data-id="'+esc(s.id)+L(288):'')+'</span>'+
+    '<button class="btn" data-act="sup-month" data-id="'+esc(s.id)+L(289)+(S.canWrite?'<button class="btn primary" data-act="new-payment" data-sup="'+esc(s.id)+L(290):'')+'</div>');
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", async ev=>{
+  const ov = ev.target.closest("[data-overlay]");
+  if(ov && ev.target===ov){ closeModal(); return; }
+  const b = ev.target.closest("[data-act]"); if(!b) return;
+  const a = b.dataset.act;
+  if(a==="supplier" || (b.tagName==="A" && a)) ev.preventDefault();
+  switch(a){
+    case "lang": LANG = b.dataset.v; try{ localStorage.setItem("contas-lang", LANG); }catch(_){}
+      try{ money = new Intl.NumberFormat(LOC(),{style:"currency",currency:S.settings.currency||"BRL"}); }catch(_){}
+      closeModal(); render(); break;
+    case "logout": logout(); break;
+    case "close": closeModal(); break;
+    case "fab": openModal(L(291)+
+      L(292)+
+      L(293)); break;
+    case "new-supplier": supplierForm(); break;
+    case "edit-supplier": supplierForm(S.suppliers.get(b.dataset.id)); break;
+    case "new-payment":
+      if(!S.suppliers.size){ S.afterSupplier = id=>paymentForm(null, id); supplierForm(); toast(L(294)); }
+      else paymentForm(null, b.dataset.sup); break;
+    case "edit-payment": paymentForm(S.payments.get(b.dataset.id)); break;
+    case "sup-inline": {
+      const draft = {supplierId:"", description:$("#p-desc").value, amount:num($("#p-amt").value), frequency:$("#p-freq").value, dueDay:$("#p-day").value, method:$("#p-method").value, wd:$("#p-wd").value, startMonth:$("#p-start").value, endMonth:$("#p-end").value, variable:$("#p-var").checked, notes:$("#p-notes").value};
+      S.afterSupplier = id=>{ draft.supplierId = id; openDraft(draft); }; supplierForm(); break; }
+    case "supplier": supplierDetail(b.dataset.id); break;
+    case "sup-month": S.filter = {status:"all", supplier:b.dataset.id, q:""}; closeModal(); go("mes"); break;
+    case "occ": occModal(b.dataset.key); break;
+    case "pay": payModal(b.dataset.key); break;
+    case "unpay": $("#unpay-confirm").innerHTML = L(295)+esc(b.dataset.key)+L(296); break;
+    case "unpay-yes": { const o = occFromKey(b.dataset.key); if(o && await write(()=>S.db.collection("entries").doc(o.key).set(entryBody(o,{paidDate:null, paidAmount:null, apSentDate:null})), L(297))) closeModal(); break; }
+    case "goto-overdue": S.filter = {status:"overdue", supplier:"", q:""}; S.month = curMonth; go("mes"); break;
+    case "goto-month": S.filter = {status:"unpaid", supplier:"", q:""}; S.month = curMonth; go("mes"); break;
+    case "mprev": S.month = addMonths(S.month,-1); render(); break;
+    case "mnext": S.month = addMonths(S.month,1); render(); break;
+    case "mtoday": S.month = curMonth; render(); break;
+    case "yprev": S.year--; render(); break;
+    case "ynext": S.year++; render(); break;
+    case "fstatus": S.filter.status = b.dataset.v; render(); break;
+    case "csv": exportCSV(); break;
+    case "wipe": S.confirmWipe = true; render(); break;
+    case "wipe-no": S.confirmWipe = false; render(); break;
+    case "wipe-yes": await wipeExamples(); break;
+    case "del-supplier": {
+      const id = b.dataset.id; const n = [...S.payments.values()].filter(p=>p.supplierId===id).length; const box = $("#sup-confirm");
+      if(n){ box.innerHTML = L(298)+n+L(299); break; }
+      box.innerHTML = L(300)+esc(id)+L(301); break; }
+    case "del-supplier-yes": if(await write(()=>S.db.collection("suppliers").doc(b.dataset.id).delete(), L(302))) closeModal(); break;
+    case "del-payment": {
+      const n = [...S.entries.values()].filter(e=>e.paymentId===b.dataset.id).length;
+      $("#pay-confirm").innerHTML = L(303)+(n?L(304)+n+L(305):'')+L(306)+esc(b.dataset.id)+L(307); break; }
+    case "del-payment-yes": {
+      const id = b.dataset.id; const ents = [...S.entries.values()].filter(e=>e.paymentId===id);
+      if(await write(async()=>{ for(const e of ents) await S.db.collection("entries").doc(e.id).delete(); await S.db.collection("payments").doc(id).delete(); }, L(308))) closeModal(); break; }
+  }
+});
+function openDraft(d){ paymentForm(null, d.supplierId); $("#p-desc").value = d.description||""; $("#p-amt").value = numInput(d.amount); $("#p-freq").value = d.frequency; $("#p-day").value = d.dueDay; $("#p-method").value = d.method||""; $("#p-wd").value = d.wd||""; $("#p-start").value = d.startMonth||curMonth; $("#p-end").value = d.endMonth||""; $("#p-var").checked = !!d.variable; $("#p-notes").value = d.notes||""; }
+
+let qT;
+document.addEventListener("input", ev=>{
+  if(ev.target.id==="f-q"){ clearTimeout(qT); const v = ev.target.value; qT = setTimeout(()=>{ S.filter.q = v; render(); }, 200); }
+});
+document.addEventListener("change", async ev=>{
+  const t = ev.target;
+  if(t.id==="f-supplier"){ S.filter.supplier = t.value; render(); }
+  else if(t.id==="f-sup2"){ S.supFilter = t.value; render(); }
+  else if(t.id==="f-cur"){ await write(()=>S.db.doc("config/settings").set({currency:t.value}), L(309)+t.value); }
+});
+
+async function wipeExamples(){
+  const ents = [...S.entries.values()].filter(e=>e.example || (S.payments.get(e.paymentId)||{}).example);
+  const pays = [...S.payments.values()].filter(p=>p.example);
+  const sups = [...S.suppliers.values()].filter(s=>s.example);
+  S.confirmWipe = false;
+  await write(async()=>{
+    for(const e of ents) await S.db.collection("entries").doc(e.id).delete();
+    for(const p of pays) await S.db.collection("payments").doc(p.id).delete();
+    for(const s of sups) await S.db.collection("suppliers").doc(s.id).delete();
+  }, L(310));
+}
+
+async function exportCSV(){
+  const k = S.month; const rows = monthOccs(k);
+  const st = {paid:L(311),skipped:L(312),overdue:L(313),soon:L(314),open:L(315)};
+  const q = v => '"'+String(v??"").replace(/"/g,'""')+'"';
+  const lines = [[L(316),L(317),L(318),L(319),L(320),L(321),L(322),L(323),L(324),L(325),L(326),L(327),L(328),L(329),L(330)].map(q).join(";")];
+  for(const o of rows){ const e = o.entry||{};
+    lines.push([k, fmtDate(o.due), supName(o), o.p.description, (FREQ[o.p.frequency]||FREQ.mensal).l, numInput(o.p.amount), numInput(o.amount), st[o.state], fmtISO(e.receivedDate), e.invoiceNo, fmtISO(e.apSentDate), fmtISO(e.paidDate), numInput(e.paidAmount), LM(e.method||o.p.method), e.notes].map(q).join(";")); }
+  const data = "﻿"+lines.join("\r\n");
+  if(!S.dl && S.remote){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data],{type:"text/csv"})); a.download = "payments-"+k+".csv"; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1000); return; }
+  if(!S.dl){ toast(L(331)); return; }
+  try{ await S.dl.save({filename:"pagamentos-"+k+".csv", data}); }
+  catch(e){ if(e && e.code!=="declined") toast(L(332)); }
+}
+
+/* ---------- routing ---------- */
+const VIEWS = ["painel","mes","grade","contas","fornecedores"];
+function go(v){ if(location.hash.slice(1)!==v) location.hash = v; else { S.view = v; render(); } }
+function fromHash(){ const h = location.hash.slice(1); S.view = VIEWS.includes(h) ? h : "painel"; render(); window.scrollTo(0,0); }
+window.addEventListener("hashchange", fromHash);
+S.view = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "painel";
+
+/* ---------- boot ---------- */
+/* ---------- standalone mode (outside claude.ai, e.g. Vercel): same store interface backed by /api/db ---------- */
+const T3 = (pt,en,uk) => ({pt,en,uk})[LANG];
+const KEY_STORE = "otb-access-key";
+function getKey(){ try{ return localStorage.getItem(KEY_STORE) || ""; }catch(_){ return S.memKey || ""; } }
+function setKey(k){ S.memKey = k; try{ k ? localStorage.setItem(KEY_STORE, k) : localStorage.removeItem(KEY_STORE); }catch(_){} }
+function makeRemoteDb(){
+  let cache = null; const subs = new Set(); let timer = null;
+  const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,10);
+  async function api(method, body){
+    let r;
+    try{ r = await fetch("/api/db", {method, headers:{"content-type":"application/json","x-otb-key":getKey()}, body: body ? JSON.stringify(body) : undefined, cache:"no-store"}); }
+    catch(_){ throw {code:"unavailable", message:"network"}; }
+    if(r.status===401) throw {code:"unauthorized", message:"bad key"};
+    if(r.status===413) throw {code:"quota_exceeded", message:"too large"};
+    if(!r.ok) throw {code:"unavailable", message:"HTTP "+r.status};
+    return r.json();
+  }
+  const snapColl = name => { const m = (cache&&cache[name])||{}; const docs = Object.keys(m).map(id=>({id, exists:true, data:()=>m[id], metadata:{fromCache:false,hasPendingWrites:false}}));
+    return {docs, size:docs.length, empty:!docs.length, metadata:{fromCache:false,hasPendingWrites:false}, docChanges:()=>[]}; };
+  const snapDoc = (c,id) => { const d = cache && cache[c] && cache[c][id]; return {id, exists:!!d, data:()=>d, metadata:{fromCache:false,hasPendingWrites:false}}; };
+  const deliver = s => { if(!cache) return; s.kind==="c" ? s.next(snapColl(s.name)) : s.next(snapDoc(s.c, s.id)); };
+  async function refresh(){
+    try{ cache = await api("GET"); subs.forEach(deliver); }
+    catch(e){ if(e.code==="unauthorized"){ onUnauthorized(); } else subs.forEach(s=>s.error && s.error(e)); }
+  }
+  function ensurePolling(){ if(timer) return; refresh(); timer = setInterval(()=>{ if(document.visibilityState!=="hidden") refresh(); }, 20000);
+    document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") refresh(); }); }
+  async function write(op, c, id, data){
+    const prev = cache ? JSON.parse(JSON.stringify(cache)) : null;
+    if(cache){ cache[c] = cache[c] || {}; if(op==="set") cache[c][id] = data; else delete cache[c][id]; subs.forEach(deliver); }
+    try{ await api("POST", {op, collection:c, id, data}); }
+    catch(e){ if(prev){ cache = prev; subs.forEach(deliver); } if(e.code==="unauthorized") onUnauthorized(); throw e; }
+  }
+  const docRef = (c, id) => ({ id, path:c+"/"+id,
+    set: data => write("set", c, id, JSON.parse(JSON.stringify(data))),
+    delete: () => write("delete", c, id),
+    get: async () => { if(!cache) await refresh(); return snapDoc(c,id); },
+    onSnapshot(next, error){ const s = {kind:"d", c, id, next, error}; subs.add(s); deliver(s); ensurePolling(); return ()=>subs.delete(s); } });
+  return {
+    collection: name => ({ path:name, doc: id => docRef(name, id || rid()),
+      add: async data => { const r = docRef(name, rid()); await r.set(data); return r; },
+      onSnapshot(next, error){ const s = {kind:"c", name, next, error}; subs.add(s); deliver(s); ensurePolling(); return ()=>subs.delete(s); } }),
+    doc: path => { const [c, id] = path.split("/"); return docRef(c, id); },
+    check: () => api("GET").then(d=>{ cache = d; return true; })
+  };
+}
+function onUnauthorized(){ setKey(""); S.needLogin = true; S.loginError = T3("Senha incorreta ou expirada.","Wrong or expired access key.","Невірний або застарілий ключ доступу."); render(); }
+function loginHTML(){
+  return '<section class="panel" style="max-width:440px;margin:24px auto;width:100%"><form id="form-login" class="modal-body" style="padding:24px">'+
+    '<h2>'+esc(P("Contas em Dia"))+'</h2>'+
+    '<p style="margin:0;color:var(--muted)">'+esc(T3("Digite a senha de acesso da equipe para ver e salvar os pagamentos.","Enter your team's access key to see and save payments.","Введіть ключ доступу команди, щоб бачити й зберігати платежі."))+'</p>'+
+    '<div class="f"><label for="login-key">'+esc(T3("Senha de acesso","Access key","Ключ доступу"))+'</label><input id="login-key" type="password" autocomplete="current-password" required></div>'+
+    (S.loginError?'<div class="confirm"><span>'+esc(S.loginError)+'</span></div>':'')+
+    '<button class="btn primary" type="submit" style="justify-content:center">'+esc(T3("Entrar","Sign in","Увійти"))+'</button></form></section>';
+}
+document.addEventListener("submit", async ev=>{
+  if(ev.target.id!=="form-login") return; ev.preventDefault();
+  const k = $("#login-key").value.trim(); if(!k) return;
+  setKey(k); S.loginError = "";
+  const db = makeRemoteDb();
+  try{ await db.check(); location.reload(); }
+  catch(e){ if(e.code==="unauthorized"){ onUnauthorized(); } else { setKey(""); S.loginError = T3("Não foi possível conectar ao servidor.","Could not reach the server.","Не вдалося підключитися до сервера."); S.needLogin = true; render(); } }
+});
+function logout(){ setKey(""); location.reload(); }
+
+async function boot(){
+  const claude = window.claude;
+  if(!claude || !claude.use){
+    S.remote = true; S.dbChecked = true;
+    if(!getKey()){ S.needLogin = true; render(); return; }
+    startStore(makeRemoteDb()); return;
+  }
+  const [db, user, dl] = await Promise.all([claude.use("db"), claude.use("user").catch(()=>null), claude.use("downloads").catch(()=>null)]);
+  S.dbChecked = true; S.db = db; S.dl = dl;
+  if(user){ try{ const c = await user.can("data.write"); if(c===false) S.canWrite = false; }catch(_){} }
+  if(!db){ render(); return; }
+  startStore(db);
+}
+function startStore(db){
+  S.db = db; S.dbChecked = true;
+  render();
+  const timer = setTimeout(()=>{ if(!(S.loaded.s && S.loaded.p && S.loaded.e)){ S.offline = true; render(); } }, 10000);
+  const done = () => { if(S.loaded.s && S.loaded.p && S.loaded.e){ clearTimeout(timer); S.offline = false; } };
+  const sub = (name, flag) => db.collection(name).onSnapshot(snap=>{
+    const m = new Map(); snap.docs.forEach(d=>{ m.set(d.id, Object.assign({}, d.data(), {id:d.id})); });
+    S[name] = m; if(!snap.metadata.fromCache) S.loaded[flag] = true; else if(snap.size) S.loaded[flag] = true;
+    done(); render();
+  }, err=>{ console.error(name, err); S.loaded[flag] = true; S.offline = true; render(); });
+  sub("suppliers","s"); sub("payments","p"); sub("entries","e");
+  db.doc("config/settings").onSnapshot(d=>{
+    if(d.exists){ S.settings = Object.assign({currency:"BRL"}, d.data()); }
+    try{ money = new Intl.NumberFormat(LOC(),{style:"currency",currency:S.settings.currency||"BRL"}); }catch(_){}
+    render();
+  }, ()=>{});
+}
+render();
+boot();
+})();
+</script>
